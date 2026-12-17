@@ -128,7 +128,12 @@ func _input(event: InputEvent) -> void:
 		_scroll_from_pan(event)
 		return
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo or not terminal.has_focus():
+	if key == null or not key.pressed or not terminal.has_focus():
+		return
+	if _option_char(key):
+		get_viewport().set_input_as_handled()
+		return
+	if key.echo:
 		return
 	var shortcut := (
 		key.meta_pressed if OS.get_name() == "macOS" else (key.ctrl_pressed and key.shift_pressed)
@@ -143,6 +148,20 @@ func _input(event: InputEvent) -> void:
 		if not selection.is_empty():
 			DisplayServer.clipboard_set(selection)
 		get_viewport().set_input_as_handled()
+
+
+## macOS: Option erzeugt Zeichen (deutsche Tastatur: Option+8 = "{", Option+7 = "|",
+## Option+L = "@"). GodotXterm behandelt Option aber als Alt/Meta und schickt ESC vor das
+## Zeichen. Deshalb geht das erzeugte Zeichen hier direkt an die Shell, wie bei Terminal.app.
+## (Option als Meta, etwa für Alt+B in bash, wäre später eine Einstellung fürs Gerät.)
+func _option_char(key: InputEventKey) -> bool:
+	if OS.get_name() != "macOS" or not key.alt_pressed or key.ctrl_pressed or key.meta_pressed:
+		return false
+	if key.unicode < 32 or key.unicode == 127:
+		return false
+	if _session_open:
+		_stream.put_data(char(key.unicode).to_utf8_buffer())
+	return true
 
 
 ## Trackpad und Magic Mouse liefern unter macOS Wischgesten statt Mausrad-Ereignissen.

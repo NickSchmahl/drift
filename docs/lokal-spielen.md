@@ -71,6 +71,8 @@ Fehlt das Addon oder hat Godot es noch nicht geladen, zeigt das Spielfenster ein
 - Windows und Linux: **Strg+Umschalt+C** und **Strg+Umschalt+V**. Strg+C bleibt der Abbruch für die Shell.
 - Zurückscrollen: Mausrad oder Wischen auf dem Trackpad, mit Alt fünfmal so schnell. Jede Taste springt wieder nach unten.
 
+
+**Sonderzeichen mit Option (macOS):** Option+8 `{`, Option+9 `}`, Option+7 `|`, Option+L `@` und so weiter kommen als Zeichen in der Shell an, wie in Terminal.app. Option als Meta-Taste (etwa Option+B in bash) gibt es deshalb vorerst nicht.
 ### Was du prüfen sollst (Kriterium aus dem Konzept)
 
 - **Farben:** Der Prompt ist farbig. Außerdem `ls --color` und `git log --graph --oneline --color` ausprobieren.
