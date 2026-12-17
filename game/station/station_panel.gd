@@ -44,7 +44,7 @@ func _ready() -> void:
 	link.log_received.connect(_on_log)
 	link.connection_changed.connect(_on_connection)
 	var mac := OS.get_name() == "macOS"
-	hint_label.text = "Gerät: F1 · %s" % ("⌘T" if mac else "Strg+Umschalt+T")
+	hint_label.text = "Gehen: WASD · Gerät: F1 / %s" % ("⌘T" if mac else "Strg+Umschalt+T")
 	_on_connection(false)
 
 

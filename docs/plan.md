@@ -55,7 +55,9 @@ Ziel: Das Terminal im Spiel spricht mit einer echten Shell im Container.
 - **Prüfbar in der Cloud:** Sprites rendern und ansehen. Godot-Szene nur lokal.
 - **Stand:** `tools/pixelart/` ist jetzt eine Bibliothek (`palette.py`, `pxl.py`), die Glanzkante ist durchgehend. `make_sprites.py` erzeugt fünf Modularten, Gänge, Panel, Schild, Meteorit, Explosion und Partikel. In Godot liegt die Station links und die Konsole rechts. Die Ansicht folgt nur dem WebSocket. Die Welt-API meldet dafür zusätzlich `shower_active`. Geprüft in der Cloud: Sprites und eine zusammengesetzte Vorschau angesehen, GDScript mit `gdparse`/`gdlint`, WebSocket-Nachrichten gegen die echte Welt-API. **Nicht** geprüft: die Szene in Godot selbst.
 - **Nach Nicks erstem Test:** Die Station füllt das Fenster, die Konsole ist ein Handgerät zum Herausholen (F1 / ⌘T) statt einer festen Hälfte. Die Konsolenschrift war unscharf, weil GodotXterm über eine eigene Textur zeichnet, die bei Retina vergrößert wurde. Jetzt zeichnet sie 1:1.
-- **Offen (Nicks Idee):** Man ist eine Person, die auf der Station lebt und sich bewegt. Noch zu entscheiden: wo und wie die Figur läuft.
+- **Entschieden: Schnittansicht.** Man ist eine Person, die auf der Station lebt. Die Station bleibt von außen sichtbar. Der Raum, in dem die Figur steht, wird aufgeschnitten gezeigt, mit Einrichtung je nach Modulart (Kojen und Kombüse, Labortische, Luke und Kisten, Regale, Serverschränke). Die Figur läuft mit WASD durch Module und Gänge.
+- **Vorerst im Client:** Wo die Figur steht, weiß nur das Spiel. Sobald Orte für Aufgaben zählen (an einer Konsole stehen, etwas reparieren), muss die Position zur Welt-API.
+- **`exit`** in der Shell steckt das Gerät weg.
 
 ### M5 – Prototyp „Der erste Schild“
 

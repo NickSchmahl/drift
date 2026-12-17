@@ -269,6 +269,233 @@ def warning_light(layer, frame):
         layer.plot(x, y, "red" if frame == 0 else "fire")
 
 
+
+# --- Innenräume (Schnittansicht) ---------------------------------------------
+
+MODULE_HEIGHT = {"habitat": 14, "lab": 10, "dock": 9, "storage": 8, "datacenter": 12}
+STUB = 2  # Höhe der vorderen Wandstümpfe
+
+
+def room_shell(layer, x0, y0, w, d, h, doors=True):
+    """Boden, hintere Wände (bei x0 und y0) mit Schott, niedrige vordere Wandstümpfe fehlen noch."""
+    # Boden mit Fugen
+    for x in range(w):
+        for y in range(d):
+            c = "floor_line" if (x % 4 == 0 or y % 4 == 0) else "floor"
+            layer.wblock(x0 + x, y0 + y, 0, c)
+    # hintere linke Wand (Ebene x = x0), Innenseite schaut nach +x
+    box(layer, x0 - 1, y0 - 1, 0, 1, d + 1, h, top="hull_top", left="hull_r", right="hull_l", hi=False)
+    # hintere rechte Wand (Ebene y = y0), Innenseite schaut nach +y
+    box(layer, x0, y0 - 1, 0, w, 1, h, top="hull_top", left="hull_l", right="hull_r", hi=False)
+    if doors:
+        mid_y, mid_x = y0 + d // 2, x0 + w // 2
+        for z in range(0, min(8, h - 1)):
+            for i in range(-2, 2):
+                layer.wplot(x0, mid_y + i, z, "outline")
+                layer.wplot(mid_x + i, y0, z, "outline")
+        for i in range(-2, 2):
+            layer.wplot(x0, mid_y + i, min(8, h - 1), "win_glow", wide=False)
+            layer.wplot(mid_x + i, y0, min(8, h - 1), "win_glow", wide=False)
+
+
+def room_front(layer, x0, y0, w, d):
+    """Vordere Wandstümpfe, damit der Raum nicht offen wirkt."""
+    box(layer, x0, y0 + d, 0, w, 1, STUB, top="hull_top", left="hull_l", right="hull_r", hi=False)
+    box(layer, x0 + w, y0 - 1, 0, 1, d + 2, STUB, top="hull_top", left="hull_l", right="hull_r", hi=False)
+
+
+def wall_window_y(layer, x, y0, z, n=3):
+    """Fenster in der hinteren rechten Wand (Ebene y = y0): Sterne draußen."""
+    for i in range(n):
+        for dz in range(3):
+            c = "star" if (i + dz) % 4 == 1 else "bg0"
+            layer.wplot(x + i, y0, z + dz, c)
+
+
+def bunk(layer, x, y):
+    """Doppelkoje an der linken Wand: 3 breit, 6 lang (entlang y)."""
+    box(layer, x, y, 0, 3, 6, 2, top="hull_top", left="hull_r", right="hull_r", hi=False)
+    box(layer, x, y, 2, 3, 6, 1, top="pan_line", left="pan_dark", right="pan_dark", hi=False)
+    box(layer, x, y + 5, 3, 3, 1, 3, top="hull_r", left="hull_l", right="hull_r", hi=False)
+    box(layer, x, y, 6, 3, 6, 1, top="pan_line", left="pan_dark", right="pan_dark", hi=False)
+
+
+def table(layer, x, y, w=3, d=3):
+    box(layer, x, y, 0, w, d, 3, top="hull_top", left="hull_r", right="hull_r", hi=False)
+
+
+def interior_habitat(layer, frame):
+    h, x0 = MODULE_HEIGHT["habitat"], -HALF
+    room_shell(layer, x0, x0, MODULE, MODULE, h)
+    wall_window_y(layer, 1, x0, 6)
+    bunk(layer, x0, x0 + 1)
+    bunk(layer, x0, x0 + 9)
+    # Kombüse an der rechten hinteren Wand
+    box(layer, 2, x0, 0, 6, 2, 4, top="hull_top", left="hull_l", right="hull_r", hi=False)
+    layer.wplot(4, x0 + 1, 4, "fire" if frame == 0 else "win", wide=False)
+    table(layer, 1, 1)
+    room_front(layer, x0, x0, MODULE, MODULE)
+
+
+def interior_lab(layer, frame):
+    h, x0 = MODULE_HEIGHT["lab"], -HALF
+    room_shell(layer, x0, x0, MODULE, MODULE, h)
+    for x in (-5, 1):
+        box(layer, x, x0, 0, 5, 3, 3, top="hull_top", left="hull_l", right="hull_r", hi=False)
+        box(layer, x + 1, x0, 3, 3, 1, 3, top="hull_r", left="pan_dark", right="hull_r", hi=False)
+        layer.wplot(x + 2, x0 + 1, 4, "shield" if frame == 0 else "green", wide=False)
+    # Probentank
+    box(layer, x0, 2, 0, 3, 3, 7, top="shield", left="shield_dim", right="pan_dark", hi=False)
+    layer.wplot(x0 + 1, 5, 3, "green", wide=False)
+    room_front(layer, x0, x0, MODULE, MODULE)
+
+
+def interior_dock(layer, frame):
+    h, x0 = MODULE_HEIGHT["dock"], -HALF
+    room_shell(layer, x0, x0, MODULE, MODULE, h)
+    # Bodenluke
+    for i in range(-3, 4):
+        for j in (-3, 3):
+            layer.wplot(i, j, 0, "win" if (i + frame) % 2 else "outline", wide=False)
+            layer.wplot(j, i, 0, "win" if (i + frame) % 2 else "outline", wide=False)
+    for (x, y, hh) in ((x0, x0, 4), (x0 + 4, x0, 3), (x0, x0 + 4, 2)):
+        box(layer, x, y, 0, 4, 4, hh, top="hull_top", left="rock", right="rock_dark", hi=False)
+    room_front(layer, x0, x0, MODULE, MODULE)
+
+
+def interior_storage(layer, frame):
+    h, x0 = MODULE_HEIGHT["storage"], -HALF
+    room_shell(layer, x0, x0, MODULE, MODULE, h)
+    for y in range(x0, x0 + 12, 4):
+        box(layer, x0, y, 0, 3, 3, 6, top="hull_top", left="rock", right="rock_dark", hi=False)
+    for x in range(x0 + 4, x0 + 14, 4):
+        box(layer, x, x0, 0, 3, 3, 4 + (x % 3), top="hull_top", left="rock", right="rock_dark", hi=False)
+    room_front(layer, x0, x0, MODULE, MODULE)
+
+
+def interior_datacenter(layer, frame):
+    h, x0 = MODULE_HEIGHT["datacenter"], -HALF
+    room_shell(layer, x0, x0, MODULE, MODULE, h)
+    rnd = random.Random(frame * 5 + 1)
+    for x in range(x0 + 4, x0 + 15, 4):
+        box(layer, x, x0, 0, 3, 3, 10, top="hull_r", left="bg1", right="outline", hi=False)
+        for z in range(1, 10, 2):
+            layer.wplot(x + rnd.randrange(3), x0 + 3, z, "green" if rnd.random() < 0.7 else "shield", wide=False)
+    for y in range(x0 + 4, x0 + 12, 4):
+        box(layer, x0, y, 0, 3, 3, 10, top="hull_r", left="outline", right="bg1", hi=False)
+        for z in range(1, 10, 2):
+            layer.wplot(x0 + 3, y + rnd.randrange(3), z, "green" if rnd.random() < 0.7 else "shield", wide=False)
+    room_front(layer, x0, x0, MODULE, MODULE)
+
+
+INTERIORS = {
+    "habitat": interior_habitat,
+    "lab": interior_lab,
+    "dock": interior_dock,
+    "storage": interior_storage,
+    "datacenter": interior_datacenter,
+}
+
+
+def corridor_x_cut(layer, frame):
+    x0, y0, w, d = -CORRIDOR // 2, -2, CORRIDOR, 4
+    room_shell(layer, x0, y0, w, d, 5, doors=False)
+    room_front(layer, x0, y0, w, d)
+
+
+def corridor_y_cut(layer, frame):
+    x0, y0, w, d = -2, -CORRIDOR // 2, 4, CORRIDOR
+    room_shell(layer, x0, y0, w, d, 5, doors=False)
+    room_front(layer, x0, y0, w, d)
+
+
+# --- Figur -------------------------------------------------------------------
+
+# Blick nach vorne links (Südwest). Nach rechts gespiegelt macht Godot (flip_h).
+# h Haar, s Haut, S Haut dunkel, e Auge, o Overall, O Overall dunkel, d Gerät
+CREW = {
+    "front": [
+        ".hhh.",
+        "hhhhh",
+        "hesSh",
+        ".ssS.",
+        "ooooO",
+        "soooO",
+        "soooS",
+        ".oOO.",
+        ".o.O.",
+        ".o.O.",
+        ".O.O.",
+    ],
+    "front_step": [
+        ".hhh.",
+        "hhhhh",
+        "hesSh",
+        ".ssS.",
+        "ooooO",
+        "soooO",
+        ".oooS",
+        ".oOO.",
+        "o..O.",
+        "o..O.",
+        "O...O",
+    ],
+    "back": [
+        ".hhh.",
+        "hhhhh",
+        "hhhhh",
+        ".hhS.",
+        "OoooO",
+        "OoooO",
+        "SoooS",
+        ".OOO.",
+        ".O.O.",
+        ".O.O.",
+        ".O.O.",
+    ],
+    "back_step": [
+        ".hhh.",
+        "hhhhh",
+        "hhhhh",
+        ".hhS.",
+        "OoooO",
+        "OoooO",
+        ".oooS",
+        ".OOO.",
+        "O..O.",
+        "O..O.",
+        "O...O",
+    ],
+    "device": [
+        ".hhh.",
+        "hhhhh",
+        "hesSh",
+        ".ssS.",
+        "ooooO",
+        "sdddS",
+        "odddO",
+        ".oOO.",
+        ".o.O.",
+        ".o.O.",
+        ".O.O.",
+    ],
+}
+CREW_COLORS = {"h": "hair", "s": "skin", "S": "skin_dark", "e": "outline", "o": "suit",
+               "O": "suit_dark", "d": "shield"}
+CREW_FRAMES = ["front", "front_step", "front", "back", "back_step", "back", "device"]
+
+
+def crew(layer, frame):
+    rows = CREW[CREW_FRAMES[frame]]
+    if frame in (2, 5):  # zweiter Schritt: das andere Bein
+        rows = [r[::-1] if i >= 8 else r for i, r in enumerate(CREW[CREW_FRAMES[frame - 1]])]
+    height = len(rows)
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ch != ".":
+                layer.plot(i - 2, j - height + 1, CREW_COLORS[ch])
+
+
 # --- Handgerät ---------------------------------------------------------------
 
 # Rahmen als Nine-Patch, in Kunstpixeln. Die Ränder dazwischen sind gleichförmig,
@@ -378,6 +605,11 @@ def planet(r=150, w=180, h=90):
 def build():
     for kind, draw in MODULES.items():
         sprite("module_" + kind, draw, frames=2)
+    for kind, draw in INTERIORS.items():
+        sprite("module_" + kind + "_cut", draw, frames=2)
+    sprite("corridor_x_cut", corridor_x_cut)
+    sprite("corridor_y_cut", corridor_y_cut)
+    sprite("crew", crew, frames=len(CREW_FRAMES))
     sprite("corridor_x", corridor_x, frames=2)
     sprite("corridor_y", corridor_y, frames=2)
     sprite("solar_array", solar_array, frames=2)

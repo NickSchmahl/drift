@@ -12,6 +12,8 @@ Godot-4-Projekt (entwickelt gegen 4.8, mindestens 4.3). Zeigt ausschließlich de
 - `station/`: die Stationsansicht.
   - `world_link.gd`: WebSocket zur Welt-API (`/v1/ws`), meldet Snapshots und Logbucheinträge.
   - `station_view.gd`: isometrische Anordnung und Effekte. Module auf einem Raster (Abstand 26 Welteinheiten), Kinder am Port des Elternmoduls, dazwischen Gänge; Panels an den Modulecken; Schilde als Blase. Treffer (`hit` im Logbuch) fliegen als Meteorit ein.
+  - `player.gd`: die Spielfigur. Bewegung in Weltkoordinaten, fragt `StationView.can_walk`. Mit gezücktem Gerät steht sie still.
+  - Schnittansicht: Module und Gänge haben eine zweite, aufgeschnittene Fassung (`*_cut`). Für den Raum der Figur wird sie statt der Außenansicht gezeigt. Die Figur wird nach dem Boden ihres Raums und vor allem weiter vorne einsortiert.
   - `station_panel.gd`: Anzeige für Uhr, Energie, Warnung, Logbuch; Zoom über `stretch_shrink` des `SubViewportContainer`.
   - `station_sprites.gd`: lädt Sprites und `sprites.json` (Anker, Größe, Bildanzahl).
 - `assets/sprites/`: erzeugt von `tools/pixelart/make_sprites.py`, nicht von Hand ändern (sonst überschreibt es der nächste Lauf).

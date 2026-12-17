@@ -9,6 +9,10 @@ extends Node2D
 ## - Solarpanels belegen der Reihe nach die vier Ecken ihres Moduls,
 ##   ab dem fünften eine Etage höher.
 ## - Schilde liegen als Blase über ihrem Modul.
+##
+## Schnittansicht: Die Spielfigur (Player) läuft durch Module und Gänge. Für den Raum, in dem
+## sie steht, wird statt der Außenansicht die aufgeschnittene Fassung gezeigt (*_cut-Sprites).
+## Begehbar sind das Innere der Module und die Gänge; die Kamera folgt der Figur.
 
 const GRID := 26
 const PORT_DIRS := {
@@ -32,12 +36,23 @@ const METEOR_FLIGHT := 0.45
 const LEGACY_TINT := Color(0.92, 0.87, 0.78)
 const DAMAGED_TINT := Color(0.78, 0.72, 0.72)
 const SMOKE_BELOW := 50
+## Innenmaß eines Moduls (halbe Kantenlänge ohne Wand) und halbe Gangbreite, in Welteinheiten.
+const ROOM_INNER := 6.5
+const HALF_MODULE := 8.0
+const CORRIDOR_HALF := 1.5
 
 ## Verschiebt die Bildmitte, etwa wenn das Handgerät einen Teil verdeckt (Weltpixel).
 var focus_offset := Vector2.ZERO
 
 ## Schlüssel (Objekt-ID oder "cor:<Kind-ID>") -> Node2D
 var _nodes := {}
+## Schlüssel -> begehbare Fläche (Rect2 in Weltkoordinaten x, y)
+var _walkable := {}
+## Schlüssel -> Raumfläche, um zu erkennen, wo die Figur steht
+var _rooms := {}
+## Wo die Figur zuerst auftaucht: Mitte des ältesten Moduls
+var _spawn := Vector2.ZERO
+var _inside := ""
 ## IDs, die ein Treffer zerstört hat. Sie verschwinden erst, wenn der Meteorit angekommen ist.
 var _doomed := {}
 var _time := 0.0
@@ -49,6 +64,13 @@ var _shake := 0.0
 @onready var structures: Node2D = $Structures
 @onready var effects: Node2D = $Effects
 @onready var camera: Camera2D = $Camera
+@onready var player: Player = Player.new()
+
+
+func _ready() -> void:
+	player.view = self
+	player.visible = false
+	structures.add_child(player)
 
 
 static func iso(w: Vector3) -> Vector2:
@@ -62,6 +84,13 @@ func apply_snapshot(state: Dictionary) -> void:
 	var sim: Dictionary = state.get("sim", {})
 	_shower_active = sim.get("shower_active", false)
 	var placed := _layout(state.get("objects", []))
+	_walkable.clear()
+	_rooms.clear()
+	for key: String in placed:
+		var p: Dictionary = placed[key]
+		if p.has("walk"):
+			_walkable[key] = p.walk
+			_rooms[key] = p.room
 	for key: String in _nodes.keys():
 		if not placed.has(key):
 			_remove(key)
@@ -71,7 +100,7 @@ func apply_snapshot(state: Dictionary) -> void:
 		if node == null or node.get_meta("sprite") != p.sprite:
 			if node != null:
 				node.queue_free()
-			node = _make_node(p.sprite)
+			node = _make_node(p.sprite, p.get("cut", ""))
 			structures.add_child(node)
 			_nodes[key] = node
 		var world: Vector3 = p.world
@@ -80,7 +109,11 @@ func apply_snapshot(state: Dictionary) -> void:
 		var sprite: Sprite2D = node.get_meta("sprite_node")
 		sprite.position = Vector2(0.0, -world.z - bias)
 		node.set_meta("object", p.get("object", {}))
+		var cut: Sprite2D = node.get_meta("cut_node", null)
+		if cut != null:
+			cut.position = sprite.position
 		_update_smoke(node)
+	_place_player()
 
 
 func _layout(objects: Array) -> Dictionary:
@@ -117,20 +150,39 @@ func _layout(objects: Array) -> Dictionary:
 			used[c] = true
 
 	var placed := {}
+	if not modules.is_empty():
+		_spawn = Vector2(cell[modules[0].id]) * GRID
 	for o: Dictionary in modules:
 		var c: Vector2i = cell[o.id]
+		var center := Vector2(c) * GRID
+		var kind := str(o.get("module_kind", "habitat"))
 		placed[o.id] = {
-			"sprite": "module_" + str(o.get("module_kind", "habitat")),
-			"world": Vector3(c.x * GRID, c.y * GRID, 0),
+			"sprite": "module_" + kind,
+			"cut": "module_" + kind + "_cut",
+			"world": Vector3(center.x, center.y, 0),
 			"object": o,
+			"walk": Rect2(center - Vector2.ONE * ROOM_INNER, Vector2.ONE * ROOM_INNER * 2.0),
+			"room": Rect2(center - Vector2.ONE * HALF_MODULE, Vector2.ONE * HALF_MODULE * 2.0),
 		}
 		var parent: String = o.get("parent_id", "")
 		if cell.has(parent):
 			var pc: Vector2i = cell[parent]
 			var mid := Vector2(pc + c) * GRID / 2.0
+			var along_x := c.x != pc.x
+			# Gang reicht ein Stück in beide Module hinein, damit man durchs Schott kommt.
+			var half := Vector2(GRID / 2.0 - HALF_MODULE + 2.0, CORRIDOR_HALF)
+			if not along_x:
+				half = Vector2(half.y, half.x)
+			var room_half := Vector2(GRID / 2.0 - HALF_MODULE, CORRIDOR_HALF + 0.5)
+			if not along_x:
+				room_half = Vector2(room_half.y, room_half.x)
+			var axis := "x" if along_x else "y"
 			placed["cor:" + str(o.id)] = {
-				"sprite": "corridor_x" if c.x != pc.x else "corridor_y",
+				"sprite": "corridor_" + axis,
+				"cut": "corridor_" + axis + "_cut",
 				"world": Vector3(mid.x, mid.y, 0),
+				"walk": Rect2(mid - half, half * 2.0),
+				"room": Rect2(mid - room_half, room_half * 2.0),
 			}
 
 	var panels_per_module := {}
@@ -170,12 +222,17 @@ func _free_root_cell(used: Dictionary) -> Vector2i:
 	return Vector2i(0, 2 * i)
 
 
-func _make_node(sprite_name: String) -> Node2D:
+func _make_node(sprite_name: String, cut_name := "") -> Node2D:
 	var node := Node2D.new()
 	var sprite := StationSprites.make(sprite_name)
 	node.add_child(sprite)
 	node.set_meta("sprite", sprite_name)
 	node.set_meta("sprite_node", sprite)
+	if not cut_name.is_empty():
+		var cut := StationSprites.make(cut_name)
+		cut.visible = false
+		node.add_child(cut)
+		node.set_meta("cut_node", cut)
 	node.set_meta("phase", randf() * 10.0)
 	return node
 
@@ -201,6 +258,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	for node: Node2D in _nodes.values():
 		_animate(node)
+	_update_player()
 	_follow_camera(delta)
 	if _shower_active:
 		_ambient_in -= delta
@@ -223,6 +281,9 @@ func _animate(node: Node2D) -> void:
 		sprite.frame = int(_time * 6.0 + phase) % frames
 	elif frames > 1:
 		sprite.frame = int(_time / 0.7 + phase) % frames
+	var cut: Sprite2D = node.get_meta("cut_node", null)
+	if cut != null and cut.hframes > 1:
+		cut.frame = int(_time / 0.7 + phase) % cut.hframes
 
 	var color := Color.WHITE
 	if o.is_empty():
@@ -282,6 +343,11 @@ func _make_smoke() -> CPUParticles2D:
 
 
 func _follow_camera(delta: float) -> void:
+	if player.visible:
+		var feet := iso(Vector3(player.world.x, player.world.y, 0.0))
+		var goal := feet + Vector2(0, -10) + focus_offset
+		camera.position = camera.position.lerp(goal, minf(delta * 4.0, 1.0))
+		return
 	if _nodes.is_empty():
 		return
 	var lo := Vector2(INF, INF)
@@ -291,6 +357,64 @@ func _follow_camera(delta: float) -> void:
 		hi = hi.max(node.position)
 	var target := (lo + hi) / 2.0 + Vector2(0, -8) + focus_offset
 	camera.position = camera.position.lerp(target, minf(delta * 3.0, 1.0))
+
+
+# --- Spielfigur und Schnittansicht -------------------------------------------------
+
+
+## Ob die Figur an dieser Stelle (Weltkoordinaten) stehen darf.
+func can_walk(p: Vector2) -> bool:
+	for rect: Rect2 in _walkable.values():
+		if rect.has_point(p):
+			return true
+	return false
+
+
+func _place_player() -> void:
+	if _walkable.is_empty():
+		player.visible = false
+		return
+	if not player.visible or not can_walk(player.world):
+		player.world = _spawn
+		player.visible = true
+
+
+## Raum der Figur bestimmen, Schnittansicht umschalten, Figur richtig einsortieren.
+func _update_player() -> void:
+	if not player.visible:
+		_set_inside("")
+		return
+	var room := ""
+	for key: String in _rooms:
+		var rect: Rect2 = _rooms[key]
+		if rect.has_point(player.world):
+			room = key
+			if not key.begins_with("cor:"):
+				break  # Module haben Vorrang vor Gängen
+	_set_inside(room)
+	var feet := iso(Vector3(player.world.x, player.world.y, 0.0))
+	var sort_y := feet.y
+	if _nodes.has(room):
+		# Nach dem Boden des eigenen Raums zeichnen, aber vor allem, was weiter vorne liegt.
+		var depth: float = _nodes[room].position.y
+		sort_y = clampf(feet.y, depth + 0.5, depth + GRID / 2.0 - 1.0)
+	player.position = Vector2(feet.x, sort_y)
+	player.sprite.position = Vector2(0, feet.y - sort_y)
+
+
+func _set_inside(key: String) -> void:
+	if key == _inside:
+		return
+	for k: String in [_inside, key]:
+		var node: Node2D = _nodes.get(k)
+		if node == null:
+			continue
+		var cut: Sprite2D = node.get_meta("cut_node", null)
+		var sprite: Sprite2D = node.get_meta("sprite_node")
+		if cut != null:
+			cut.visible = k == key
+			sprite.visible = k != key
+	_inside = key
 
 
 # --- Treffer ----------------------------------------------------------------

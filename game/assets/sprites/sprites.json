@@ -21,6 +21,17 @@
    25
   ]
  },
+ "corridor_x_cut": {
+  "anchor": [
+   17,
+   15
+  ],
+  "frames": 1,
+  "size": [
+   38,
+   27
+  ]
+ },
  "corridor_y": {
   "anchor": [
    17,
@@ -30,6 +41,28 @@
   "size": [
    36,
    25
+  ]
+ },
+ "corridor_y_cut": {
+  "anchor": [
+   17,
+   15
+  ],
+  "frames": 1,
+  "size": [
+   38,
+   27
+  ]
+ },
+ "crew": {
+  "anchor": [
+   3,
+   11
+  ],
+  "frames": 7,
+  "size": [
+   7,
+   13
   ]
  },
  "device_frame": {
@@ -94,6 +127,17 @@
    48
   ]
  },
+ "module_datacenter_cut": {
+  "anchor": [
+   35,
+   31
+  ],
+  "frames": 2,
+  "size": [
+   74,
+   52
+  ]
+ },
  "module_dock": {
   "anchor": [
    33,
@@ -103,6 +147,17 @@
   "size": [
    68,
    45
+  ]
+ },
+ "module_dock_cut": {
+  "anchor": [
+   35,
+   28
+  ],
+  "frames": 2,
+  "size": [
+   74,
+   49
   ]
  },
  "module_habitat": {
@@ -116,6 +171,17 @@
    50
   ]
  },
+ "module_habitat_cut": {
+  "anchor": [
+   35,
+   33
+  ],
+  "frames": 2,
+  "size": [
+   74,
+   54
+  ]
+ },
  "module_lab": {
   "anchor": [
    33,
@@ -127,6 +193,17 @@
    46
   ]
  },
+ "module_lab_cut": {
+  "anchor": [
+   35,
+   29
+  ],
+  "frames": 2,
+  "size": [
+   74,
+   50
+  ]
+ },
  "module_storage": {
   "anchor": [
    33,
@@ -136,6 +213,17 @@
   "size": [
    68,
    46
+  ]
+ },
+ "module_storage_cut": {
+  "anchor": [
+   35,
+   27
+  ],
+  "frames": 2,
+  "size": [
+   74,
+   48
   ]
  },
  "shield": {

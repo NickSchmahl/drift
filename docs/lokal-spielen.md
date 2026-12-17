@@ -121,6 +121,7 @@ Das Spiel zeigt die Station über das ganze Fenster. Die Konsole steckt im Handg
 
 Die Station holt ihren Zustand per WebSocket von der Welt-API (`ws://127.0.0.1:8080/v1/ws`, über `DRIFT_API` änderbar). Ohne laufende Welt-API steht oben rechts „keine Welt-API“, und das Spiel verbindet sich alle zwei Sekunden neu.
 
+- **Gehen:** WASD oder Pfeiltasten, bildschirmbezogen (oben ist oben). Die Figur startet im ältesten Modul. Der Raum, in dem sie steht, wird aufgeschnitten gezeigt, mit Einrichtung je nach Modulart. Begehbar sind das Innere der Module und die Gänge. Hat die Figur das Gerät gezückt, bleibt sie stehen und hält es in der Hand.
 - **Zoom:** Mausrad oder Pinch auf dem Trackpad über der Station (nicht über dem Gerät), in ganzen Stufen 1× bis 4×.
 - **Oben:** Stationszeit (T+ Stunden:Minuten seit Beginn), Tempo oder Schlafphase, Energie (erzeugt / gebraucht, rot bei Mangel).
 - **Warnung:** gelb, wenn die Sensoren einen Schauer sehen, mit Countdown; rot blinkend, solange er läuft.
@@ -137,7 +138,7 @@ Damit kommt der erste Schauer nach etwa zwei Sekunden Echtzeit. Zurück auf norm
 
 Beim ersten Öffnen nach dem Pull importiert Godot die neuen Bilder aus `game/assets/sprites/`. Die dabei entstehenden `.import`-Dateien sind absichtlich nicht im Repo.
 
-**Bitte prüfen und zurückmelden:** Ist die Schrift im Gerät jetzt scharf? Ist die Pixel-Art scharf (keine verwaschenen oder ungleich breiten Pixel)? Liegen Module, Gänge und Panels richtig übereinander? Fühlen sich die Treffer gut an? Gibt es Fehler im Godot-Bereich „Ausgabe“ oder „Debugger“?
+**Bitte prüfen und zurückmelden:** Läuft die Figur flüssig, kommt sie durch die Gänge, und stimmt, was vor und hinter ihr gezeichnet wird? Ist die Schrift im Gerät jetzt scharf? Scrollt das Trackpad im Terminal jetzt angenehm? Ist die Pixel-Art scharf (keine verwaschenen oder ungleich breiten Pixel)? Liegen Module, Gänge und Panels richtig übereinander? Fühlen sich die Treffer gut an? Gibt es Fehler im Godot-Bereich „Ausgabe“ oder „Debugger“?
 
 ## Station als Code (M3)
 
