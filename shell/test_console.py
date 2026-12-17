@@ -84,7 +84,8 @@ def main():
     results.append(check("ls mit Farben", "\x1b[" in out, repr(out.strip())))
 
     for tool, pattern in (("tofu version", r"OpenTofu v\d"), ("kubectl version --client", r"Client Version: v\d"),
-                          ("git --version", r"git version \d"), ("vim --version | head -1", r"VIM - Vi IMproved")):
+                          ("git --version", r"git version \d"), ("vim --version | head -1", r"VIM - Vi IMproved"),
+                          ("nano --version | head -1", r"GNU nano")):
         out = c.run(tool)
         results.append(check(tool, re.search(pattern, out) is not None, out.splitlines()[0] if out else ""))
 

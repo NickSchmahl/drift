@@ -55,4 +55,4 @@ Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNG
 
 - Welt-API: `cd world-api && go test -race ./...`. Docker-Build in der Cloud wie bei der Shell mit `--network host`, Proxy-Argument und CA-Secret.
 - Provider: `provider/test-e2e.sh` (echtes `tofu` gegen echte Welt-API, ohne Netz).
-- Shell der Bordkonsole: `shell/test.sh` baut den Container, startet ihn auf Testports und prüft Handshake, Größenänderung, Farben, Einfügen, `vim`, Werkzeuge und `tofu init` mit `drift/station` über TCP, genau wie das Spiel. Der Build braucht den benannten Kontext `provider-src` (macht `test.sh` und `compose.yaml`).
+- Shell der Bordkonsole: `shell/test.sh` baut den Container, startet ihn auf Testports und prüft Handshake, Größenänderung, Farben, Einfügen, `vim`, Werkzeuge (auch `nano`) und `tofu init` mit `drift/station` über TCP, genau wie das Spiel. Der Build braucht den benannten Kontext `provider-src` (macht `test.sh` und `compose.yaml`).

@@ -54,7 +54,7 @@ Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekomm
    python3 shell/test_console.py
    ```
 
-   Am Ende sollte „16/16 Pruefungen bestanden“ stehen.
+   Am Ende sollte „17/17 Pruefungen bestanden“ stehen.
 
 3. Projekt in Godot öffnen: im Projektmanager auf **Importieren**, dann `game/project.godot` im Repo auswählen. Wichtig ist der Ordner `game/`, nicht der Repo-Ordner selbst.
 4. Starten mit **▶ oben rechts** (oder F5 unter Windows/Linux, Cmd+B unter macOS). Oben rechts im Spiel steht der Verbindungsstatus. Wenn der Container nicht läuft, versucht das Spiel es alle zwei Sekunden erneut.
