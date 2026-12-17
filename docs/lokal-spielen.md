@@ -4,7 +4,7 @@ Claude arbeitet in Cloud-Sessions und pusht direkt auf `main`. Auf deinem Rechne
 
 ## Stand heute
 
-M1 ist da: die Bordkonsole als Technik-Test. Das Spiel zeigt ein Terminal, das mit einer echten Shell im Container verbunden ist. Mehr gibt es noch nicht zu sehen.
+M1 bis M4 sind da. Links im Fenster ist die Station in isometrischer Pixel-Art zu sehen, rechts die Bordkonsole mit einer echten Shell. Was du dort mit `tofu` baust, erscheint links. Treffer, Provisorien und Schäden sieht man. Eine Spielführung gibt es noch nicht, die kommt mit M5.
 
 ## Einmalig einrichten
 
@@ -54,7 +54,7 @@ Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekomm
    python3 shell/test_console.py
    ```
 
-   Am Ende sollte „13/13 Pruefungen bestanden“ stehen.
+   Am Ende sollte „16/16 Pruefungen bestanden“ stehen.
 
 3. Projekt in Godot öffnen: im Projektmanager auf **Importieren**, dann `game/project.godot` im Repo auswählen. Wichtig ist der Ordner `game/`, nicht der Repo-Ordner selbst.
 4. Starten mit **▶ oben rechts** (oder F5 unter Windows/Linux, Cmd+B unter macOS). Oben rechts im Spiel steht der Verbindungsstatus. Wenn der Container nicht läuft, versucht das Spiel es alle zwei Sekunden erneut.
@@ -109,6 +109,28 @@ curl -s -X POST $DRIFT_API/v1/sim/sleep
 ```
 
 Nach etwa 25 Sekunden steht der Morgenbericht im Logbuch. Alle Endpunkte stehen in [`world-api/README.md`](../world-api/README.md). Station zurücksetzen: `docker compose down -v`.
+
+## Station im Bild (M4)
+
+Das Spiel startet jetzt mit zwei Hälften: links die Station, rechts die Konsole. Die Trennlinie lässt sich mit der Maus verschieben. Die Station holt ihren Zustand per WebSocket von der Welt-API (`ws://127.0.0.1:8080/v1/ws`, über `DRIFT_API` änderbar). Ohne laufende Welt-API steht oben rechts „keine Welt-API“, und das Spiel verbindet sich alle zwei Sekunden neu.
+
+- **Zoom:** Mausrad oder Pinch auf dem Trackpad über der Station, in ganzen Stufen 1× bis 4×.
+- **Oben:** Stationszeit (T+ Stunden:Minuten seit Beginn), Tempo oder Schlafphase, Energie (erzeugt / gebraucht, rot bei Mangel).
+- **Warnung:** gelb, wenn die Sensoren einen Schauer sehen, mit Countdown; rot blinkend, solange er läuft.
+- **Unten:** die letzten Logbucheinträge.
+- **Was man sieht:** Bestand der Vorgängercrew hat einen leicht vergilbten Ton. Provisorien flackern. Beschädigte Objekte rauchen ab 50 % Schaden. Ein Schild ohne Strom ist fast unsichtbar. Treffer kommen als Meteorit von oben rechts: auf dem Schild als blaue Welle, sonst als Explosion mit Funken. Zerstörtes verschwindet mit großer Explosion. Während eines Schauers fliegen im Hintergrund weitere Meteoriten vorbei.
+
+Zum Ausprobieren, in der Konsole:
+
+```bash
+curl -s -X POST $DRIFT_API/v1/sim -d '{"speed": 600}'
+```
+
+Damit kommt der erste Schauer nach etwa zwei Sekunden Echtzeit. Zurück auf normal mit `{"speed": 30}`. Eine ganze Nacht im Zeitraffer: `curl -s -X POST $DRIFT_API/v1/sim/sleep`. Dabei kommen die Einschläge sehr dicht.
+
+Beim ersten Öffnen nach dem Pull importiert Godot die neuen Bilder aus `game/assets/sprites/`. Die dabei entstehenden `.import`-Dateien sind absichtlich nicht im Repo.
+
+**Bitte prüfen und zurückmelden:** Ist die Pixel-Art scharf (keine verwaschenen oder ungleich breiten Pixel)? Liegen Module, Gänge und Panels richtig übereinander? Fühlen sich die Treffer gut an? Gibt es Fehler im Godot-Bereich „Ausgabe“ oder „Debugger“?
 
 ## Station als Code (M3)
 

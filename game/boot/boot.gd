@@ -1,8 +1,8 @@
 extends Control
-## Startszene: prüft, ob alles da ist, und wechselt dann zur Bordkonsole.
+## Startszene: prüft, ob alles da ist, und wechselt dann zu Station und Bordkonsole.
 ## Fehlt etwas, steht hier im Fenster, was zu tun ist, statt dass einfach nichts passiert.
 
-const CONSOLE_SCENE := "res://console/console.tscn"
+const MAIN_SCENE := "res://main/main.tscn"
 
 @onready var message: Label = %Message
 
@@ -19,7 +19,7 @@ func _ready() -> void:
 			)
 		)
 		return
-	get_tree().change_scene_to_file.call_deferred(CONSOLE_SCENE)
+	get_tree().change_scene_to_file.call_deferred(MAIN_SCENE)
 
 
 func _fail(text: String) -> void:

@@ -46,13 +46,14 @@ Ziel: Das Terminal im Spiel spricht mit einer echten Shell im Container.
 - **Stand:** gebaut. Statt `dev_overrides` liegt der Provider als lokaler Mirror im Shell-Container, damit `tofu init` und das Lockfile wie bei einer echten Registry funktionieren (wichtig für die Lektion „Provider-Versionen“). `provider/test-e2e.sh` spielt mit echtem `tofu` durch: Import, Bau, Energiefehler mit Diagnose an der richtigen Zeile, Nacht, Drift, Wiederaufbau, Abbau. Import (CLI und `import`-Block) übernimmt Bestand als „deklariert“.
 - **Erkenntnis:** Werden Panel und Schild nach einer Nacht gemeinsam neu gebaut, kann der Schild am Energiebudget scheitern, wenn er vor dem Panel dran ist. Das ist eine gute Lektion zu Abhängigkeiten (`depends_on`).
 
-### M4 – Station im Bild
+### M4 – Station im Bild ✅ (lokaler Test offen)
 
 - Pixel-Art-Pipeline ausbauen: `tools/pixelart/palette.py` (gemeinsame Palette), Bibliothek für `iso`, `box`, Ebenen und Umriss, Ausgabe einzelner Sprites und Sprite-Sheets nach `game/assets/`.
 - Glanzkante an Boxen durchgehend machen (bekannte Schwäche).
 - Godot-Szene: isometrische Ansicht, die ihren Zustand ausschließlich über den WebSocket der Welt-API bekommt.
 - Provisorien flackern, Treffer sprühen Funken.
 - **Prüfbar in der Cloud:** Sprites rendern und ansehen. Godot-Szene nur lokal.
+- **Stand:** `tools/pixelart/` ist jetzt eine Bibliothek (`palette.py`, `pxl.py`), die Glanzkante ist durchgehend. `make_sprites.py` erzeugt fünf Modularten, Gänge, Panel, Schild, Meteorit, Explosion und Partikel. In Godot liegt die Station links und die Konsole rechts. Die Ansicht folgt nur dem WebSocket. Die Welt-API meldet dafür zusätzlich `shower_active`. Geprüft in der Cloud: Sprites und eine zusammengesetzte Vorschau angesehen, GDScript mit `gdparse`/`gdlint`, WebSocket-Nachrichten gegen die echte Welt-API. **Nicht** geprüft: die Szene in Godot selbst.
 
 ### M5 – Prototyp „Der erste Schild“
 

@@ -2,8 +2,16 @@
 
 Godot-4-Projekt (entwickelt gegen 4.8, mindestens 4.3). Zeigt ausschließlich den Zustand der Welt-API an; Spiellogik gehört in `world-api/`.
 
-## Stand (M1)
+## Aufbau
 
+- `boot/`: Startszene. Prüft, ob GodotXterm geladen ist, und wechselt dann zu `main/`.
+- `main/`: Station links, Bordkonsole rechts, verschiebbar (`HSplitContainer`).
+- `station/`: die Stationsansicht.
+  - `world_link.gd`: WebSocket zur Welt-API (`/v1/ws`), meldet Snapshots und Logbucheinträge.
+  - `station_view.gd`: isometrische Anordnung und Effekte. Module auf einem Raster (Abstand 26 Welteinheiten), Kinder am Port des Elternmoduls, dazwischen Gänge; Panels an den Modulecken; Schilde als Blase. Treffer (`hit` im Logbuch) fliegen als Meteorit ein.
+  - `station_panel.gd`: Anzeige für Uhr, Energie, Warnung, Logbuch; Zoom über `stretch_shrink` des `SubViewportContainer`.
+  - `station_sprites.gd`: lädt Sprites und `sprites.json` (Anker, Größe, Bildanzahl).
+- `assets/sprites/`: erzeugt von `tools/pixelart/make_sprites.py`, nicht von Hand ändern (sonst überschreibt es der nächste Lauf).
 - `console/`: die Bordkonsole. Ein GodotXterm-`Terminal`, verbunden per TCP mit der Shell im Container (`shell/`).
   - Port 7681: PTY-Sitzung. Die erste Zeile ist der Handshake `DRIFT <token> <cols> <rows>`; die Shell zeigt ihn nicht an.
   - Port 7682: Größenänderungen als Zeilen `<token> <cols> <rows>`.

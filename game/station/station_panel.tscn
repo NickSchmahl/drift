@@ -1,0 +1,152 @@
+[gd_scene load_steps=4 format=3 uid="uid://64rm7ogqrlow"]
+
+[ext_resource type="Script" uid="uid://7jawfxreom6g" path="res://station/station_panel.gd" id="1_panel"]
+[ext_resource type="Script" uid="uid://b5rm2sxxagv1c" path="res://station/world_link.gd" id="2_link"]
+[ext_resource type="Script" uid="uid://jfs3c1nmdmtd" path="res://station/station_view.gd" id="3_view"]
+
+[node name="StationPanel" type="Control"]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_panel")
+
+[node name="WorldLink" type="Node" parent="."]
+script = ExtResource("2_link")
+
+[node name="ViewContainer" type="SubViewportContainer" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+stretch_shrink = 2
+
+[node name="Viewport" type="SubViewport" parent="ViewContainer"]
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(2, 2)
+render_target_update_mode = 4
+
+[node name="Backdrop" type="CanvasLayer" parent="ViewContainer/Viewport"]
+layer = -1
+
+[node name="Space" type="TextureRect" parent="ViewContainer/Viewport/Backdrop"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Planet" type="TextureRect" parent="ViewContainer/Viewport/Backdrop"]
+unique_name_in_owner = true
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -180.0
+offset_top = -90.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="View" type="Node2D" parent="ViewContainer/Viewport"]
+unique_name_in_owner = true
+texture_filter = 1
+script = ExtResource("3_view")
+
+[node name="Far" type="Node2D" parent="ViewContainer/Viewport/View"]
+z_index = -5
+
+[node name="Structures" type="Node2D" parent="ViewContainer/Viewport/View"]
+y_sort_enabled = true
+
+[node name="Effects" type="Node2D" parent="ViewContainer/Viewport/View"]
+z_index = 10
+
+[node name="Camera" type="Camera2D" parent="ViewContainer/Viewport/View"]
+
+[node name="Hud" type="MarginContainer" parent="."]
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="Hud"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Top" type="HBoxContainer" parent="Hud/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="Clock" type="Label" parent="Hud/VBox/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.373, 0.89, 1, 1)
+theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
+theme_override_constants/outline_size = 4
+text = "T+ --:--"
+
+[node name="Energy" type="Label" parent="Hud/VBox/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
+theme_override_constants/outline_size = 4
+text = "Energie – / –"
+
+[node name="Link" type="Label" parent="Hud/VBox/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
+theme_override_constants/outline_size = 4
+horizontal_alignment = 2
+text = "…"
+
+[node name="Alert" type="Label" parent="Hud/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+
+[node name="Spacer" type="Control" parent="Hud/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Log" type="RichTextLabel" parent="Hud/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/normal_font_size = 14
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
