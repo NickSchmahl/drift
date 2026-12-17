@@ -40,9 +40,17 @@ Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNG
 ## Cloud-Umgebung
 
 - Werkzeuge kommen aus dem Setup-Skript der Cloud-Umgebung „drift“; eine Kopie liegt in `scripts/cloud-setup.sh`. Wer dort etwas ändert, ändert beides.
-- Vorhanden: `go`, `python3`, `git`, `vim`, `docker`, `tofu`, `kubectl`, `kind`, `socat`, `sqlite3`.
+- Vorhanden: `go`, `python3`, `git`, `vim`, `docker`, `tofu`, `kubectl`, `kind`, `socat`, `sqlite3`, `gdlint`/`gdformat`/`gdparse` (gdtoolkit).
+- Erlaubter Zusatz-Host: `pkg-containers.githubusercontent.com` (Image-Daten von ghcr.io).
 - Der Docker-Dienst läuft nicht von selbst. Bei Bedarf starten: `scripts/start-docker.sh`.
 - Docker-Builds brauchen wegen des Proxys `--network host` und das CA-Bundle `/root/.ccr/ca-bundle.crt` (siehe `/root/.ccr/README.md`).
 - **Kein Godot** in der Cloud: Godot-Binaries gibt es nur als GitHub-Release, und Release-Downloads fremder Repos sind hier gesperrt. Godot-Dateien werden ohne Editor geschrieben; prüfen kann Nick lokal (`docs/lokal-spielen.md`).
+  - GDScript immer mit `gdparse` und `gdlint` prüfen, bevor es committet wird.
+  - Szenen (`.tscn`) und Skripte bekommen beim Anlegen eine UID (`tools/dev/godot_uid.py`, für Skripte als `.gd.uid`-Datei), damit Godot beim Öffnen nichts umschreibt.
+  - Quelltext von Godot oder GodotXterm zum Nachschlagen: `git clone --depth 1` (funktioniert).
 - **`kind` startet hier keinen Cluster:** Der Container nutzt cgroup v1, das Kubelet aktueller Kubernetes-Versionen bricht darauf ab (auch mit `failCgroupV1: false`). Offen, bis Ebene 2 dran ist.
 - GitHub: Öffentliche Repos lassen sich per `git clone` lesen, ihre Release-Downloads und die API aber nicht.
+
+## Tests
+
+- Shell der Bordkonsole: `shell/test.sh` baut den Container, startet ihn auf Testports und prüft Handshake, Größenänderung, Farben, `vim` und Werkzeuge über TCP, genau wie das Spiel.

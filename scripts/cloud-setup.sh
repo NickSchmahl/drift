@@ -6,6 +6,7 @@ export DEBIAN_FRONTEND=noninteractive
 TOFU_VERSION=v1.13.12
 KUBECTL_VERSION=v1.38.0
 KIND_VERSION=v0.33.0
+GDTOOLKIT_VERSION=4.8.0
 
 apt-get update -qq
 apt-get install -y -qq socat sqlite3 >/dev/null
@@ -22,4 +23,9 @@ git clone -q --depth 1 --branch "$TOFU_VERSION" https://github.com/opentofu/open
   -ldflags "-s -w -X github.com/opentofu/opentofu/version.dev=no" -o /usr/local/bin/tofu ./cmd/tofu)
 rm -rf "$tmp"
 
-tofu version; kubectl version --client; kind version; socat -V | head -2 | tail -1
+# GDScript-Parser und -Linter (Godot selbst ist in der Cloud nicht verfügbar)
+python3 -m venv /opt/gdtoolkit
+/opt/gdtoolkit/bin/pip install -q "gdtoolkit==$GDTOOLKIT_VERSION"
+ln -sf /opt/gdtoolkit/bin/gdlint /opt/gdtoolkit/bin/gdformat /opt/gdtoolkit/bin/gdparse /usr/local/bin/
+
+tofu version; kubectl version --client; kind version; socat -V | head -2 | tail -1; gdlint --version

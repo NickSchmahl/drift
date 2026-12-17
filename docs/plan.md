@@ -10,20 +10,20 @@ Jeder Meilenstein endet mit etwas, das Nick lokal ausprobieren kann (siehe [`lok
 
 ## Meilensteine
 
-### M0 – Fundament ✅ (in Arbeit)
+### M0 – Fundament ✅
 
 - Repo, Konzept, Stiltest, Agentenregeln.
 - Cloud-Umgebung mit `tofu`, `kubectl`, `kind`, `socat`, `go`, `docker`.
 - Anleitung für das lokale Ausprobieren.
 
-### M1 – Technik-Test Bordkonsole
+### M1 – Technik-Test Bordkonsole (gebaut, lokaler Test durch Nick offen)
 
 Ziel: Das Terminal im Spiel spricht mit einer echten Shell im Container.
 
-- `shell/Dockerfile`: schlankes Image mit `bash`, `git`, `tofu`, `kubectl`, `vim`, `socat`. Start: `socat tcp-listen:7681,reuseaddr,fork exec:bash,pty,setsid,stderr,sigint,sane`.
-- `game/`: minimales Godot-Projekt mit GodotXterm, ein Fenster „Bordkonsole“, Verbindung per `StreamPeerTCP` zum Container.
+- `shell/Dockerfile`: Image mit `bash`, `git`, `tofu`, `kubectl`, `vim`, `socat`. `socat` auf Port 7681, dazu Handshake und Port 7682 für die Fenstergröße.
+- `game/`: minimales Godot-Projekt mit GodotXterm, Szene `console/console.tscn`, Verbindung per `StreamPeerTCP` zum Container.
 - `compose.yaml` im Repo-Root: startet die Shell (später auch Welt-API).
-- **Prüfbar in der Cloud:** Image baut, `socat` lauscht, eine PTY-Sitzung per TCP liefert Prompt, Farben und `vim` (automatisierter Test mit einem PTY-Client).
+- **In der Cloud geprüft:** Image baut; `shell/test.sh` besteht 13/13 Prüfungen (Handshake unsichtbar, Größe aus Handshake, Größenänderung, 256 Farben, farbiges `ls`, `tofu`, `kubectl`, `git`, `vim` mit alternativem Bildschirm und Speichern). GDScript besteht `gdparse` und `gdlint`.
 - **Nur lokal prüfbar:** Darstellung im Godot-Fenster. Kriterium aus dem Konzept: Farben, Cursor und `vim` sauber.
 
 ### M2 – Welt-API, Gerüst

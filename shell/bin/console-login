@@ -1,0 +1,14 @@
+#!/bin/bash
+# Erste Zeile vom Client (ohne Echo): "DRIFT <token> <cols> <rows>".
+# Setzt die Fenstergröße, merkt sich das TTY für spätere Größenänderungen und startet bash.
+# Kommt binnen 2 Sekunden keine Zeile (z. B. bei nc), startet bash mit Standardgröße.
+if IFS=' ' read -r -t 2 magic token cols rows && [ "$magic" = DRIFT ]; then
+  if [[ $cols =~ ^[0-9]{1,4}$ && $rows =~ ^[0-9]{1,4}$ ]]; then
+    stty cols "$cols" rows "$rows"
+  fi
+  if [[ $token =~ ^[A-Za-z0-9_-]{1,64}$ ]]; then
+    tty > "/tmp/drift-console/$token"
+  fi
+fi
+stty sane
+exec bash -l

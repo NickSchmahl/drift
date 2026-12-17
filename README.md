@@ -25,7 +25,7 @@ Privates Lern- und Spaßprojekt.
 
 ## Stand
 
-Noch nichts spielbar. Als Nächstes kommt M1, der Technik-Test der Bordkonsole (siehe [Plan](docs/plan.md)).
+M1 steht: Die Bordkonsole verbindet ein Terminal im Spiel mit einer echten Shell im Container. Ausprobieren: [Lokal spielen](docs/lokal-spielen.md).
 
 ## Stiltest neu rendern
 

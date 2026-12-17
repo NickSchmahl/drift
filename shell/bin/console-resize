@@ -1,0 +1,9 @@
+#!/bin/bash
+# Liest Zeilen "<token> <cols> <rows>" und setzt die Größe des TTYs dieser Sitzung.
+# Der Kernel schickt dem Vordergrundprozess (bash, vim, ...) daraufhin SIGWINCH.
+while IFS=' ' read -r token cols rows; do
+  [[ $token =~ ^[A-Za-z0-9_-]{1,64}$ && $cols =~ ^[0-9]{1,4}$ && $rows =~ ^[0-9]{1,4}$ ]] || continue
+  f="/tmp/drift-console/$token"
+  [ -f "$f" ] || continue
+  stty -F "$(cat "$f")" cols "$cols" rows "$rows" 2>/dev/null || true
+done

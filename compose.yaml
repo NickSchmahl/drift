@@ -1,0 +1,16 @@
+# Lokale Dienste von Drift. Start: docker compose up -d
+services:
+  shell:
+    build: ./shell
+    image: drift-shell
+    container_name: drift-shell
+    ports:
+      # Nur auf localhost: die Shell hat keine Anmeldung.
+      - "127.0.0.1:7681:7681"
+      - "127.0.0.1:7682:7682"
+    volumes:
+      - station:/home/crew/station
+    restart: unless-stopped
+
+volumes:
+  station:

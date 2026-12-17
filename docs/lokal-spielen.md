@@ -4,7 +4,7 @@ Claude arbeitet in Cloud-Sessions und pusht direkt auf `main`. Auf deinem Rechne
 
 ## Stand heute
 
-Es gibt noch nichts Spielbares. Was jetzt schon geht: den Stiltest rendern (siehe unten). Die Abschnitte „Ab M1“ und „Ab M2“ gelten, sobald diese Meilensteine aus [`plan.md`](plan.md) fertig sind; diese Anleitung wird dann mit angepasst.
+M1 ist da: die Bordkonsole als Technik-Test. Das Spiel zeigt ein Terminal, das mit einer echten Shell im Container verbunden ist. Mehr gibt es noch nicht zu sehen.
 
 ## Einmalig einrichten
 
@@ -18,7 +18,15 @@ Es gibt noch nichts Spielbares. Was jetzt schon geht: den Stiltest rendern (sieh
    git clone https://github.com/NickSchmahl/drift.git
    ```
 
-6. In Godot einmal einstellen, damit geänderte Dateien ohne Rückfrage neu geladen werden: *Editor → Editoreinstellungen → Texteditor → Verhalten → Dateien → „Skripte bei externer Änderung automatisch neu laden“* einschalten (englisch: *Text Editor → Behavior → Files → Auto Reload Scripts on External Change*).
+6. Terminal-Addon installieren (die Binärdateien liegen nicht im Repo):
+
+   ```bash
+   tools/dev/install-godot-xterm.sh
+   ```
+
+   Alternativ in Godot über *AssetLib → „GodotXterm“* installieren, dabei „Ignore asset root“ abwählen.
+
+7. In Godot einmal einstellen, damit geänderte Dateien ohne Rückfrage neu geladen werden: *Editor → Editoreinstellungen → Texteditor → Verhalten → Dateien → „Skripte bei externer Änderung automatisch neu laden“* einschalten (englisch: *Text Editor → Behavior → Files → Auto Reload Scripts on External Change*).
 
 ## Live mitspielen
 
@@ -32,19 +40,38 @@ Das Skript holt alle 20 Sekunden den neuesten Stand von `main` und zeigt die neu
 
 Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekommt: Skripte werden neu geladen, Bilder neu importiert, bei offenen Szenen fragt Godot nach. Mit **F5** startest du das Spiel, mit **F6** die gerade offene Szene.
 
-## Ab M1: Bordkonsole
+## Bordkonsole starten (M1)
 
-```bash
-docker compose up -d shell
-```
+1. Shell-Container bauen und starten (das erste Mal dauert es eine Minute):
 
-startet die Shell der Bordkonsole im Container. Dann `game/project.godot` in Godot öffnen und mit F5 starten. Das Terminal im Spiel verbindet sich per TCP mit dem Container.
+   ```bash
+   docker compose up -d --build shell
+   ```
 
-Prüfen für den Technik-Test:
+2. Optional prüfen, ob die Shell antwortet, ganz ohne Godot:
 
-- Farben: `ls --color`, `git log --graph --oneline --color`
-- Cursor: blinkt, springt beim Tippen richtig
-- `vim`: öffnen, tippen, Pfeiltasten, `:q`
+   ```bash
+   python3 shell/test_console.py
+   ```
+
+   Am Ende sollte „13/13 Pruefungen bestanden“ stehen.
+
+3. `game/project.godot` in Godot öffnen und mit **F5** starten. Oben rechts steht der Verbindungsstatus. Wenn der Container nicht läuft, versucht das Spiel es alle zwei Sekunden erneut.
+
+### Was du prüfen sollst (Kriterium aus dem Konzept)
+
+- **Farben:** Der Prompt ist farbig. Außerdem `ls --color` und `git log --graph --oneline --color` ausprobieren.
+- **Cursor:** blinkt und steht beim Tippen an der richtigen Stelle, auch nach Pfeiltasten und Backspace.
+- **vim:** `vim test.txt` öffnen, `i`, tippen, `Esc`, `:wq`. Danach muss die Shell wieder sauber dastehen.
+- **Fenstergröße:** Fenster größer und kleiner ziehen. Oben rechts ändert sich die Größe, und ein offenes `vim` passt sich an.
+- **Umlaute:** `echo Größe` tippen.
+
+Schick mir, was davon nicht klappt, am besten mit Screenshot.
+
+### Bekannte Grenzen
+
+- Die Shell hat keine Anmeldung. Sie lauscht deshalb nur auf `127.0.0.1`.
+- Dateien in `~/station` liegen in einem Docker-Volume und überleben einen Neustart des Containers. Alles andere im Container nicht. Alles zurücksetzen: `docker compose down -v`.
 
 ## Ab M2: Welt-API
 
@@ -52,7 +79,7 @@ Prüfen für den Technik-Test:
 docker compose up
 ```
 
-startet Welt-API und Shell zusammen. Das Spiel verbindet sich automatisch.
+startet Welt-API und Shell zusammen. Das Spiel verbindet sich automatisch. (Noch nicht gebaut.)
 
 ## Stiltest rendern
 

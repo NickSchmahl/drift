@@ -12,6 +12,8 @@ crash.log
 
 # Godot
 game/.godot/
+# Addon-Binärdateien, Installation per tools/dev/install-godot-xterm.sh
+game/addons/godot_xterm/
 *.translation
 
 # Welt-API Zustand

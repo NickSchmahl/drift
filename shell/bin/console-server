@@ -1,0 +1,9 @@
+#!/bin/bash
+# Startet die beiden Ports der Bordkonsole:
+#   7681: interaktive Shell als PTY (eine Sitzung pro Verbindung)
+#   7682: Größenänderungen, Zeilen der Form "<token> <cols> <rows>"
+set -euo pipefail
+mkdir -p /tmp/drift-console
+socat tcp-listen:7682,reuseaddr,fork exec:/usr/local/bin/console-resize &
+exec socat tcp-listen:7681,reuseaddr,fork \
+  exec:/usr/local/bin/console-login,pty,setsid,setpgid,stderr,ctty,echo=0
