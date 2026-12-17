@@ -61,6 +61,8 @@ Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekomm
 
 Godot 4.8 zeigt das laufende Spiel im Editor-Reiter **Game**. Damit Tastatur und Maus beim Spiel ankommen, in dessen Werkzeugleiste den Modus **Input** wählen (nicht 2D oder 3D, die wählen Knoten aus). Dann einmal ins Terminal klicken. Wer lieber ein eigenes Fenster hat: im Game-Reiter über das Menü ⋮ „Spiel einbetten“ (*Embed Game on Next Play*) ausschalten.
 
+Am schärfsten ist die Konsole in einem eigenen Fenster. Eingebettet zeichnet Godot das Spiel in 1280×720 und verkleinert es auf die Fläche des Game-Reiters. Mit den Knöpfen rechts neben „1280x720“ lässt es sich an die Fläche anpassen. Auf Retina-Bildschirmen macht das Spiel sein eigenes Fenster passend größer, aber nur beim Start über ▶ (Projekt starten), nicht beim Start einer einzelnen Szene.
+
 Fehlt das Addon oder hat Godot es noch nicht geladen, zeigt das Spielfenster einen Hinweis statt der Konsole. Nach der Installation des Addons den Editor einmal neu starten (*Projekt → Projekt neu laden*).
 
 ### Was du prüfen sollst (Kriterium aus dem Konzept)
