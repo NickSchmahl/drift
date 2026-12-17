@@ -1,0 +1,28 @@
+# Drift
+
+Ein isometrisches Pixel-Art-Lernspiel auf einer Raumstation, in dem nur überlebt, was als Code deklariert ist. Man lernt OpenTofu, Kubernetes, Git und Betrieb mit echten Werkzeugen: echtes HCL und YAML, echtes `tofu` und `kubectl`, echte Logs. Das Spiel simuliert nichts, es macht nur sichtbar, was die Werkzeuge bewirken.
+
+Privates Lern- und Spaßprojekt. Das vollständige Konzept steht in [`docs/konzept.md`](docs/konzept.md).
+
+![Stiltest](docs/stiltest.png)
+
+## Aufbau
+
+| Verzeichnis | Inhalt |
+| --- | --- |
+| `world-api/` | Welt-API in Go: einziger Ort mit Spiellogik. HTTP für den Provider, WebSocket für den Client, SQLite für den Zustand. |
+| `provider/` | OpenTofu-Provider `drift/station` (Terraform Plugin Framework, Go). |
+| `game/` | Godot-4-Projekt: isometrische Station und Bordkonsole (GodotXterm + CodeEdit). |
+| `shell/` | Container der Bordkonsolen-Shell mit `tofu`, `kubectl`, `git`, per `socat` als PTY über TCP erreichbar. |
+| `tools/pixelart/` | Pixel-Art-Pipeline in reinem Python, ohne Abhängigkeiten. |
+| `docs/` | Konzept, Stiltest und weitere Doku. |
+
+## Stand
+
+Noch nichts spielbar. Als Nächstes kommt der Technik-Test der Bordkonsole, danach der Prototyp „Der erste Schild“ (siehe Konzept).
+
+## Stiltest neu rendern
+
+```bash
+python3 tools/pixelart/drift_style_test.py docs/stiltest.png
+```

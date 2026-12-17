@@ -1,0 +1,28 @@
+# Go
+/bin/
+*.test
+*.out
+
+# OpenTofu
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+.terraform.tfstate.lock.info
+
+# Godot
+game/.godot/
+*.translation
+
+# Welt-API Zustand
+*.db
+*.sqlite
+
+# Python
+__pycache__/
+
+# Editor/OS
+.DS_Store
+*.swp
+.idea/
+.vscode/

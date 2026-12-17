@@ -1,0 +1,38 @@
+# Regeln für Agenten in diesem Repo
+
+Lies zuerst [`docs/konzept.md`](docs/konzept.md) ganz, besonders „Entscheidungen“, „Technische Architektur“ und „Prototyp: Der erste Schild“. Die beiden Diagramme fehlen im Markdown; den Inhalt beschreibt der Text drumherum.
+
+## Feste Entscheidungen (nicht neu diskutieren)
+
+- **Godot 4** (4.3+). Das Spiel ist zum Selbstspielen gedacht, nicht fürs Web.
+- **Bordkonsole:** eingebautes Terminal und Code-Editor im Spiel. Terminal über **GodotXterm 4.x** (Stand 17.12.2026: v4.0.3 vom 19.02.2026, Godot 4.3+, Linux/macOS/Windows, ARM seit v4.0.2). Das `Terminal`-Element hat `write()` und das Signal `data_sent`; das Addon bringt das Beispiel `examples/socat_terminal` mit.
+- **Shell im Container** mit `tofu`, `kubectl` und `git`. Das Terminal verbindet sich per TCP mit einer PTY im Container (`socat ... exec:bash,pty,...`). Auf dem Rechner des Spielers wird kein natives PTY gebraucht.
+- **Welt-API in Go** als einziger Ort mit Spiellogik: HTTP für den Provider, WebSocket für den Godot-Client, SQLite für den Zustand.
+- **Eigener OpenTofu-Provider `drift/station`** mit dem Terraform Plugin Framework in Go.
+- **Hinweise lokal und regelbasiert**, ohne Claude oder einen anderen Online-Dienst im Spiel.
+- **Kein Mehrspieler** vorerst.
+- **Zufall:** Bau- und Reparaturszenarien deterministisch. Zufall nur in Ernstfällen und in der Schlafphase, immer mit Seed und mit Vorwarnzeit durch Sensoren.
+- **Alles kostenlos und lokal:** keine kostenpflichtigen Werkzeuge (deshalb kein Aseprite), keine Verbindung zu einer echten Cloud.
+- **Das Spiel lügt nie über die Werkzeuge:** Es baut sie nicht nach, es benutzt sie.
+
+## Pixel-Art-Pipeline
+
+Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNGs werden über `zlib` und `struct` selbst geschrieben.
+
+- Eine feste Palette, die alle Assets teilen (heute noch als `PAL` in `tools/pixelart/drift_style_test.py`, soll in eine eigene Datei).
+- Isometrie 2:1 mit Weltkoordinaten: `iso(x, y, z) -> (OX + 2*(x - y), OY + (x + y) - z)`. Alle Objekte liegen im selben Raum.
+- Flächen mit 2×2-Pixelblöcken füllen, sonst entstehen Schachbrettlücken.
+- Jedes Objekt in eine eigene Ebene; die Außenlinie entsteht danach automatisch (jeder leere Nachbarpixel eines gefüllten Pixels wird Umriss).
+- Zeichenreihenfolge von hinten nach vorne.
+- Arbeitsweise: rendern, Bild selbst ansehen, nachbessern.
+- Bekannte Schwäche: Die Glanzkante oben rechts an Boxen ist noch gestrichelt.
+- Sprites für Godot als einzelne PNGs bzw. Sprite-Sheets; Nachbessern von Hand in einem freien Editor (z. B. Pixelorama).
+- `docs/stiltest.png` ist die Referenz für den Look.
+
+## Arbeitsweise
+
+- Sprache: Deutsch in Doku, Commits und Gesprächen. Code und Bezeichner auf Englisch.
+- Vor größeren Entscheidungen kurz fragen, kleine Dinge selbst entscheiden und nennen.
+- Agentisch arbeiten: selbstständig umsetzen, direkt auf `main` committen und pushen. Kleine, in sich lauffähige Commits.
+- Commit-Messages auf Deutsch, **ohne** `Co-Authored-By`- oder andere Attributionszeilen.
+- Nichts als getestet behaupten, was nicht wirklich ausgeführt wurde. Was in der Cloud nicht prüfbar ist (z. B. die Godot-Oberfläche), ehrlich sagen und Schritte für den lokalen Test angeben.
