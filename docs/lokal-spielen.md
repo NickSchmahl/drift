@@ -42,10 +42,10 @@ Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekomm
 
 ## Bordkonsole starten (M1)
 
-1. Shell-Container bauen und starten (das erste Mal dauert es eine Minute):
+1. Container bauen und starten (das erste Mal dauert es ein paar Minuten):
 
    ```bash
-   docker compose up -d --build shell
+   docker compose up -d --build
    ```
 
 2. Optional prüfen, ob die Shell antwortet, ganz ohne Godot:
@@ -73,13 +73,29 @@ Schick mir, was davon nicht klappt, am besten mit Screenshot.
 - Die Shell hat keine Anmeldung. Sie lauscht deshalb nur auf `127.0.0.1`.
 - Dateien in `~/station` liegen in einem Docker-Volume und überleben einen Neustart des Containers. Alles andere im Container nicht. Alles zurücksetzen: `docker compose down -v`.
 
-## Ab M2: Welt-API
+## Welt-API (M2)
+
+`docker compose up -d --build` startet jetzt Welt-API und Shell zusammen. Das Spiel zeigt die Station noch nicht an (kommt mit M4), aber du kannst der Welt schon zuschauen:
 
 ```bash
-docker compose up
+curl -s localhost:8080/v1/station
 ```
 
-startet Welt-API und Shell zusammen. Das Spiel verbindet sich automatisch. (Noch nicht gebaut.)
+```bash
+curl -s "localhost:8080/v1/logbook?limit=50"
+```
+
+In der Bordkonsole ist die Welt-API unter `$DRIFT_API` erreichbar, zum Beispiel:
+
+```bash
+curl -s -X POST $DRIFT_API/v1/shields -d '{"name":"habitat","module_id":"mod-1","strength":80}'
+```
+
+```bash
+curl -s -X POST $DRIFT_API/v1/sim/sleep
+```
+
+Nach etwa 25 Sekunden steht der Morgenbericht im Logbuch. Alle Endpunkte stehen in [`world-api/README.md`](../world-api/README.md). Station zurücksetzen: `docker compose down -v`.
 
 ## Stiltest rendern
 

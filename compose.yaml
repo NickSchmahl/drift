@@ -1,5 +1,18 @@
 # Lokale Dienste von Drift. Start: docker compose up -d
 services:
+  world-api:
+    build: ./world-api
+    image: drift-world-api
+    container_name: drift-world-api
+    ports:
+      # HTTP für Werkzeuge und WebSocket für das Spiel, nur auf localhost.
+      - "127.0.0.1:8080:8080"
+    environment:
+      DRIFT_SEED: "1"
+    volumes:
+      - world:/data
+    restart: unless-stopped
+
   shell:
     build: ./shell
     image: drift-shell
@@ -8,9 +21,15 @@ services:
       # Nur auf localhost: die Shell hat keine Anmeldung.
       - "127.0.0.1:7681:7681"
       - "127.0.0.1:7682:7682"
+    environment:
+      # Adresse der Welt-API aus Sicht der Shell (für den Provider ab M3).
+      DRIFT_API: http://world-api:8080
     volumes:
       - station:/home/crew/station
+    depends_on:
+      - world-api
     restart: unless-stopped
 
 volumes:
+  world:
   station:

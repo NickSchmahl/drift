@@ -26,13 +26,15 @@ Ziel: Das Terminal im Spiel spricht mit einer echten Shell im Container.
 - **In der Cloud geprüft:** Image baut; `shell/test.sh` besteht 13/13 Prüfungen (Handshake unsichtbar, Größe aus Handshake, Größenänderung, 256 Farben, farbiges `ls`, `tofu`, `kubectl`, `git`, `vim` mit alternativem Bildschirm und Speichern). GDScript besteht `gdparse` und `gdlint`.
 - **Nur lokal prüfbar:** Darstellung im Godot-Fenster. Kriterium aus dem Konzept: Farben, Cursor und `vim` sauber.
 
-### M2 – Welt-API, Gerüst
+### M2 – Welt-API, Gerüst ✅
 
 - Go-Modul `world-api/`: HTTP-Server, SQLite (`modernc.org/sqlite`, ohne CGO), WebSocket für den Client.
 - Stationszustand: Module, Energie, Objekte mit Herkunft `declared` oder `provisional` (Provisorium).
 - Simulations-Tick mit Seed und Zeitraffer-Faktor; Ereignis-Fahrplan aus dem Seed, mit Vorwarnzeit.
 - Logbuch als Tabelle; jeder Treffer, Ausfall und Wiederaufbau wird ein Eintrag.
 - Tests in Go für Tick, Seed-Determinismus und Energieprüfung.
+- **Stand:** gebaut und getestet (`go test -race ./...`: Welt, Speicherung mit Neustart, HTTP, WebSocket). Läuft per Compose zusammen mit der Shell; die Shell erreicht die API unter `$DRIFT_API`. Beschreibung in [`world-api/README.md`](../world-api/README.md).
+- **Beobachtung aus einem Probelauf:** Mit der Startabstimmung kommen pro Nacht 7 Schauer mit rund 35 Einschlägen. Ohne Automatisierung sind Schild und Panel nach zwei Schauern weg. Das trägt die Geschichte des Prototyps, ist aber eher zu hart. Abstimmen in M5.
 
 ### M3 – Provider `drift/station`
 

@@ -53,4 +53,5 @@ Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNG
 
 ## Tests
 
+- Welt-API: `cd world-api && go test -race ./...`. Docker-Build in der Cloud wie bei der Shell mit `--network host`, Proxy-Argument und CA-Secret.
 - Shell der Bordkonsole: `shell/test.sh` baut den Container, startet ihn auf Testports und prüft Handshake, Größenänderung, Farben, `vim` und Werkzeuge über TCP, genau wie das Spiel.
