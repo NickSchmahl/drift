@@ -2,7 +2,11 @@
 
 Ein isometrisches Pixel-Art-Lernspiel auf einer Raumstation, in dem nur überlebt, was als Code deklariert ist. Man lernt OpenTofu, Kubernetes, Git und Betrieb mit echten Werkzeugen: echtes HCL und YAML, echtes `tofu` und `kubectl`, echte Logs. Das Spiel simuliert nichts, es macht nur sichtbar, was die Werkzeuge bewirken.
 
-Privates Lern- und Spaßprojekt. Das vollständige Konzept steht in [`docs/konzept.md`](docs/konzept.md).
+Privates Lern- und Spaßprojekt.
+
+- [Konzept](docs/konzept.md): das vollständige Game-Design
+- [Plan](docs/plan.md): Meilensteine und neue Ideen
+- [Lokal spielen](docs/lokal-spielen.md): wie man jeden neuen Stand sofort ausprobiert
 
 ![Stiltest](docs/stiltest.png)
 
@@ -14,12 +18,14 @@ Privates Lern- und Spaßprojekt. Das vollständige Konzept steht in [`docs/konze
 | `provider/` | OpenTofu-Provider `drift/station` (Terraform Plugin Framework, Go). |
 | `game/` | Godot-4-Projekt: isometrische Station und Bordkonsole (GodotXterm + CodeEdit). |
 | `shell/` | Container der Bordkonsolen-Shell mit `tofu`, `kubectl`, `git`, per `socat` als PTY über TCP erreichbar. |
+| `scripts/` | Hilfsskripte für die Cloud-Umgebung. |
+| `tools/dev/` | Hilfsskripte fürs lokale Spielen. |
 | `tools/pixelart/` | Pixel-Art-Pipeline in reinem Python, ohne Abhängigkeiten. |
 | `docs/` | Konzept, Stiltest und weitere Doku. |
 
 ## Stand
 
-Noch nichts spielbar. Als Nächstes kommt der Technik-Test der Bordkonsole, danach der Prototyp „Der erste Schild“ (siehe Konzept).
+Noch nichts spielbar. Als Nächstes kommt M1, der Technik-Test der Bordkonsole (siehe [Plan](docs/plan.md)).
 
 ## Stiltest neu rendern
 

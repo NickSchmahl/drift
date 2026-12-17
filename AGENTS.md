@@ -36,3 +36,13 @@ Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNG
 - Agentisch arbeiten: selbstständig umsetzen, direkt auf `main` committen und pushen. Kleine, in sich lauffähige Commits.
 - Commit-Messages auf Deutsch, **ohne** `Co-Authored-By`- oder andere Attributionszeilen.
 - Nichts als getestet behaupten, was nicht wirklich ausgeführt wurde. Was in der Cloud nicht prüfbar ist (z. B. die Godot-Oberfläche), ehrlich sagen und Schritte für den lokalen Test angeben.
+
+## Cloud-Umgebung
+
+- Werkzeuge kommen aus dem Setup-Skript der Cloud-Umgebung; eine Kopie liegt in `scripts/cloud-setup.sh`. Wer dort etwas ändert, ändert beides.
+- Vorhanden: `go`, `python3`, `git`, `vim`, `docker`, `tofu`, `kubectl`, `kind`, `socat`, `sqlite3`.
+- Der Docker-Dienst läuft nicht von selbst. Bei Bedarf starten: `scripts/start-docker.sh`.
+- Docker-Builds brauchen wegen des Proxys `--network host` und das CA-Bundle `/root/.ccr/ca-bundle.crt` (siehe `/root/.ccr/README.md`).
+- **Kein Godot** in der Cloud: Godot-Binaries gibt es nur als GitHub-Release, und Release-Downloads fremder Repos sind hier gesperrt. Godot-Dateien werden ohne Editor geschrieben; prüfen kann Nick lokal (`docs/lokal-spielen.md`).
+- **`kind` startet hier keinen Cluster:** Der Container nutzt cgroup v1, das Kubelet aktueller Kubernetes-Versionen bricht darauf ab (auch mit `failCgroupV1: false`). Offen, bis Ebene 2 dran ist.
+- GitHub: Öffentliche Repos lassen sich per `git clone` lesen, ihre Release-Downloads und die API aber nicht.
