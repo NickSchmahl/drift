@@ -210,6 +210,9 @@ func (w *World) create(o Object) (*Object, error) {
 	}
 	w.p.Counters[o.Kind]++
 	o.ID = fmt.Sprintf("%s-%d", idPrefix[o.Kind], w.p.Counters[o.Kind])
+	if o.Name == "" {
+		o.Name = o.ID
+	}
 	o.Health = 100
 	o.CreatedAt = w.p.Sim.StationTime
 	n := &o
@@ -232,6 +235,9 @@ func (w *World) Update(id string, desired Object) (*Object, error) {
 	}
 	desired.Kind = o.Kind
 	desired.Origin = o.Origin
+	if desired.Name == "" {
+		desired.Name = o.ID
+	}
 	if err := w.validate(&desired, o); err != nil {
 		return nil, err
 	}
@@ -281,6 +287,27 @@ func (w *World) Delete(id string) error {
 	return nil
 }
 
+// Adopt marks an object as declared: it is now managed in code (tofu import).
+// Objects of the previous crew and provisional ones become permanent this way.
+func (w *World) Adopt(id string) (*Object, error) {
+	w.lock()
+	defer w.unlock()
+	o, ok := w.objects[id]
+	if !ok {
+		return nil, errNotFound(id)
+	}
+	if o.Origin != OriginDeclared {
+		before := o.Origin
+		o.Origin = OriginDeclared
+		w.saveObject(o)
+		w.recompute()
+		w.log(LogAdopted, fmt.Sprintf("%s „%s“ in Code übernommen (vorher: %s).", label(o), o.Name, originLabel[before]),
+			map[string]any{"id": o.ID, "before": before})
+	}
+	c := *o
+	return &c, nil
+}
+
 // Repair patches an object by hand back to full health.
 func (w *World) Repair(id string) (*Object, error) {
 	w.lock()
@@ -312,8 +339,8 @@ func (w *World) validate(o *Object, existing *Object) error {
 	if !o.Origin.valid() {
 		return invalid("origin", "muss declared, provisional oder legacy sein")
 	}
-	if o.Name == "" {
-		return invalid("name", "darf nicht leer sein")
+	if len(o.Name) > 64 {
+		return invalid("name", "höchstens 64 Zeichen")
 	}
 	switch o.Kind {
 	case KindModule:
@@ -327,13 +354,13 @@ func (w *World) validate(o *Object, existing *Object) error {
 			if !ports[o.Port] {
 				return invalid("port", "muss north, east, south oder west sein")
 			}
-			if err := w.requireModule(o.ParentID); err != nil {
+			if err := w.requireModule("parent_id", o.ParentID); err != nil {
 				return err
 			}
 			if existing == nil {
 				for _, x := range w.objects {
 					if x.Kind == KindModule && x.ParentID == o.ParentID && x.Port == o.Port {
-						return &Error{Code: "port_occupied", Status: 409,
+						return &Error{Code: "port_occupied", Status: 409, Field: "port",
 							Summary: "Andockpunkt belegt",
 							Detail:  fmt.Sprintf("Am Andockpunkt %s von %s hängt schon %s.", o.Port, o.ParentID, x.ID)}
 					}
@@ -341,14 +368,14 @@ func (w *World) validate(o *Object, existing *Object) error {
 			}
 		}
 	case KindSolarArray:
-		if err := w.requireModule(o.ModuleID); err != nil {
+		if err := w.requireModule("module_id", o.ModuleID); err != nil {
 			return err
 		}
 		if o.Capacity < 1 || o.Capacity > 100 {
 			return invalid("capacity", "muss zwischen 1 und 100 liegen")
 		}
 	case KindShield:
-		if err := w.requireModule(o.ModuleID); err != nil {
+		if err := w.requireModule("module_id", o.ModuleID); err != nil {
 			return err
 		}
 		if o.Strength < 1 || o.Strength > 100 {
@@ -360,13 +387,13 @@ func (w *World) validate(o *Object, existing *Object) error {
 	return nil
 }
 
-func (w *World) requireModule(id string) error {
+func (w *World) requireModule(field, id string) error {
 	if id == "" {
-		return invalid("module_id", "fehlt")
+		return invalid(field, "fehlt")
 	}
 	m, ok := w.objects[id]
 	if !ok || m.Kind != KindModule {
-		return &Error{Code: "module_not_found", Status: 400, Summary: "Modul nicht gefunden",
+		return &Error{Code: "module_not_found", Status: 400, Field: field, Summary: "Modul nicht gefunden",
 			Detail: fmt.Sprintf("Es gibt kein Modul %s.", id)}
 	}
 	return nil
@@ -383,7 +410,7 @@ func (w *World) checkEnergyExcluding(extra int, exclude string) error {
 		}
 	}
 	if demand+extra > prod {
-		return &Error{Code: "energy_budget_exceeded", Status: 409,
+		return &Error{Code: "energy_budget_exceeded", Status: 409, Field: "strength",
 			Summary: "Energiebudget überschritten",
 			Detail: fmt.Sprintf("Benötigt %d, verfügbar %d (Erzeugung %d, schon vergeben %d). Mehr Solarpanels bauen oder die Stärke senken.",
 				extra, prod-demand, prod, demand)}

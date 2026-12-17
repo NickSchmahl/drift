@@ -25,7 +25,7 @@ Privates Lern- und Spaßprojekt.
 
 ## Stand
 
-M1 und M2 stehen: Die Bordkonsole verbindet ein Terminal im Spiel mit einer echten Shell im Container, und die Welt-API lässt die Station mit Meteoritenschauern, Energie, Schlafphase und Logbuch laufen. Als Nächstes kommt M3, der OpenTofu-Provider. Ausprobieren: [Lokal spielen](docs/lokal-spielen.md).
+M1 bis M3 stehen: Die Bordkonsole verbindet ein Terminal im Spiel mit einer echten Shell im Container, die Welt-API lässt die Station mit Meteoritenschauern, Energie, Schlafphase und Logbuch laufen, und mit dem Provider `drift/station` baut man sie per `tofu apply`. Als Nächstes kommt M4: die Station im Bild. Ausprobieren: [Lokal spielen](docs/lokal-spielen.md).
 
 ## Stiltest neu rendern
 

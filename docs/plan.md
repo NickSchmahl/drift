@@ -36,13 +36,15 @@ Ziel: Das Terminal im Spiel spricht mit einer echten Shell im Container.
 - **Stand:** gebaut und getestet (`go test -race ./...`: Welt, Speicherung mit Neustart, HTTP, WebSocket). Läuft per Compose zusammen mit der Shell; die Shell erreicht die API unter `$DRIFT_API`. Beschreibung in [`world-api/README.md`](../world-api/README.md).
 - **Beobachtung aus einem Probelauf:** Mit der Startabstimmung kommen pro Nacht 7 Schauer mit rund 35 Einschlägen. Ohne Automatisierung sind Schild und Panel nach zwei Schauern weg. Das trägt die Geschichte des Prototyps, ist aber eher zu hart. Abstimmen in M5.
 
-### M3 – Provider `drift/station`
+### M3 – Provider `drift/station` ✅
 
 - Terraform Plugin Framework, Ressourcen `station_module`, `station_solar_array`, `station_shield`.
 - Echte Diagnosen: Energiebudget überschritten, Andockpunkt belegt.
 - `import` für Module der Vorgängercrew vorbereiten (wird im Prototyp schon für das Habitat gebraucht, falls es „undokumentiert“ startet).
 - Lokale Installation über `dev_overrides` in einer `.tofurc` in der Shell, keine Registry nötig.
 - Akzeptanztests gegen eine laufende Welt-API.
+- **Stand:** gebaut. Statt `dev_overrides` liegt der Provider als lokaler Mirror im Shell-Container, damit `tofu init` und das Lockfile wie bei einer echten Registry funktionieren (wichtig für die Lektion „Provider-Versionen“). `provider/test-e2e.sh` spielt mit echtem `tofu` durch: Import, Bau, Energiefehler mit Diagnose an der richtigen Zeile, Nacht, Drift, Wiederaufbau, Abbau. Import (CLI und `import`-Block) übernimmt Bestand als „deklariert“.
+- **Erkenntnis:** Werden Panel und Schild nach einer Nacht gemeinsam neu gebaut, kann der Schild am Energiebudget scheitern, wenn er vor dem Panel dran ist. Das ist eine gute Lektion zu Abhängigkeiten (`depends_on`).
 
 ### M4 – Station im Bild
 

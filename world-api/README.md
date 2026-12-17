@@ -43,14 +43,15 @@ Alle Antworten sind JSON. Fehler kommen als `{"error": {"code", "summary", "deta
 | `GET, POST /v1/{modules,solar-arrays,shields}` | auflisten, anlegen |
 | `GET, PUT, DELETE /v1/{modules,solar-arrays,shields}/{id}` | lesen, ändern, abbauen |
 | `POST /v1/objects/{id}/repair` | von Hand flicken |
+| `POST /v1/objects/{id}/adopt` | in Code übernehmen (der Provider ruft das beim Import auf) |
 | `GET, POST /v1/sim` | Uhr lesen; `{"speed": 60, "paused": false}` setzen |
 | `POST /v1/sim/sleep` | Schlafphase, optional `{"hours": 8}` |
 | `GET /v1/logbook?after=&limit=` | Logbuch ab einer ID |
 | `GET /v1/ws` | WebSocket für das Spiel |
 
-Felder beim Anlegen und Ändern: `name`, `origin` (Standard `declared`), Modul: `module_kind`, `parent_id`, `port`; Solarpanel: `module_id`, `capacity`; Schild: `module_id`, `strength`. Unbekannte Felder werden abgelehnt. Im laufenden Betrieb änderbar sind nur `name`, `capacity` und `strength`; alles andere verlangt einen Neubau (`requires_replacement`).
+Felder beim Anlegen und Ändern: `name` (ohne Angabe die ID), `origin` (Standard `declared`), Modul: `module_kind`, `parent_id`, `port`; Solarpanel: `module_id`, `capacity`; Schild: `module_id`, `strength`. Unbekannte Felder werden abgelehnt. Im laufenden Betrieb änderbar sind nur `name`, `capacity` und `strength`; alles andere verlangt einen Neubau (`requires_replacement`).
 
-Fehlercodes: `invalid`, `bad_request`, `not_found`, `module_not_found`, `port_occupied`, `energy_budget_exceeded`, `module_not_empty`, `requires_replacement`, `already_sleeping`.
+Fehler, die ein bestimmtes Feld betreffen, nennen es in `field`; der Provider zeigt die Diagnose dann an diesem Attribut. Fehlercodes: `invalid`, `bad_request`, `not_found`, `module_not_found`, `port_occupied`, `energy_budget_exceeded`, `module_not_empty`, `requires_replacement`, `already_sleeping`.
 
 Beispiel:
 

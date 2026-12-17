@@ -43,6 +43,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /v1/station", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, s.world.Snapshot()) })
 	m.HandleFunc("GET /v1/objects", s.listObjects)
 	m.HandleFunc("POST /v1/objects/{id}/repair", s.repair)
+	m.HandleFunc("POST /v1/objects/{id}/adopt", s.adopt)
 	m.HandleFunc("GET /v1/{collection}", s.listCollection)
 	m.HandleFunc("POST /v1/{collection}", s.create)
 	m.HandleFunc("GET /v1/{collection}/{id}", s.get)
@@ -163,6 +164,15 @@ func (s *Server) delete(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) repair(w http.ResponseWriter, r *http.Request) {
 	o, err := s.world.Repair(r.PathValue("id"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, 200, o)
+}
+
+func (s *Server) adopt(w http.ResponseWriter, r *http.Request) {
+	o, err := s.world.Adopt(r.PathValue("id"))
 	if err != nil {
 		writeError(w, err)
 		return

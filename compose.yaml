@@ -14,7 +14,10 @@ services:
     restart: unless-stopped
 
   shell:
-    build: ./shell
+    build:
+      context: ./shell
+      additional_contexts:
+        provider-src: ./provider
     image: drift-shell
     container_name: drift-shell
     ports:

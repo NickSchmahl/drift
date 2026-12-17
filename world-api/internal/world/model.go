@@ -104,6 +104,7 @@ const (
 	LogUpdated   = "updated"
 	LogDeleted   = "deleted"
 	LogRepaired  = "repaired"
+	LogAdopted   = "adopted"
 	LogDestroyed = "destroyed"
 	LogHit       = "hit"
 	LogWarning   = "sensor_warning"

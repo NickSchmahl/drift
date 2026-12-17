@@ -94,6 +94,12 @@ def main():
     c.read_until(rb"[\r\n]eingefuegt-42\r?\n", timeout=10)
     results.append(check("Einfuegen per Bracketed Paste", True))
 
+    out = c.run("mkdir -p tofutest && cd tofutest && printf '%s\\n' "
+                "'terraform {' '  required_providers {' '    station = { source = \"drift/station\" }' '  }' '}' > main.tf "
+                "&& tofu init -no-color -input=false | grep -E 'Installed drift/station|successfully initialized'; cd ..")
+    results.append(check("tofu init findet drift/station ohne Netz",
+                         "Installed drift/station" in out and "successfully initialized" in out, out.replace("\n", " | ")))
+
     c.send("rm -f vimtest.txt; vim vimtest.txt\r")
     c.read_until(rb"\x1b\[\?1049h", timeout=10)
     results.append(check("vim schaltet auf alternativen Bildschirm", True))

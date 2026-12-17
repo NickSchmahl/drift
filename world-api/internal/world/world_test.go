@@ -232,3 +232,17 @@ func TestPausedClockDoesNotMove(t *testing.T) {
 		t.Fatalf("Standardtempo 30 erwartet, Zeit ist %.0f", w.Sim().StationTime)
 	}
 }
+
+func TestNameDefaultsToIDAndAdopt(t *testing.T) {
+	w, _ := newWorld(t, 1)
+	sh := mustCreate(t, w, Object{Kind: KindShield, ModuleID: "mod-1", Strength: 10})
+	if sh.Name != "shd-1" {
+		t.Fatalf("Name sollte die ID sein: %q", sh.Name)
+	}
+	hab, err := w.Adopt("mod-1")
+	if err != nil || hab.Origin != OriginDeclared {
+		t.Fatalf("Adopt: %+v %v", hab, err)
+	}
+	_, err = w.Adopt("mod-9")
+	wantCode(t, err, "not_found")
+}

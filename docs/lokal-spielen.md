@@ -110,6 +110,45 @@ curl -s -X POST $DRIFT_API/v1/sim/sleep
 
 Nach etwa 25 Sekunden steht der Morgenbericht im Logbuch. Alle Endpunkte stehen in [`world-api/README.md`](../world-api/README.md). Station zurücksetzen: `docker compose down -v`.
 
+## Station als Code (M3)
+
+In der Bordkonsole gibt es jetzt den Provider `drift/station`. Ein erster Versuch in `~/station`:
+
+```bash
+cat > main.tf <<'HCL'
+terraform {
+  required_providers {
+    station = { source = "drift/station" }
+  }
+}
+
+provider "station" {}
+
+import {
+  to = station_module.habitat
+  id = "mod-1"
+}
+
+resource "station_module" "habitat" {
+  name = "habitat"
+  kind = "habitat"
+}
+
+resource "station_shield" "habitat" {
+  module   = station_module.habitat.id
+  strength = 80
+}
+HCL
+```
+
+```bash
+tofu init && tofu apply
+```
+
+Danach `curl -s -X POST $DRIFT_API/v1/sim/sleep` und nach etwa 25 Sekunden `tofu plan`: Wenn ein Meteorit den Schild geholt hat, will OpenTofu ihn neu bauen. Ausprobieren lohnt auch: `strength = 100` mit nur einem Panel, `tofu plan -refresh-only` und `tofu state list`. Alle Ressourcen stehen in [`provider/README.md`](../provider/README.md).
+
+Nach einem `git pull` mit Änderungen am Provider oder an der Shell neu bauen: `docker compose up -d --build`.
+
 ## Stiltest rendern
 
 ```bash

@@ -1,0 +1,11 @@
+# OpenTofu-Konfiguration der Bordkonsole.
+# Der Provider drift/station liegt im Image; alle anderen Provider kämen aus der Registry.
+provider_installation {
+  filesystem_mirror {
+    path    = "/usr/local/share/drift/providers"
+    include = ["registry.opentofu.org/drift/*"]
+  }
+  direct {
+    exclude = ["registry.opentofu.org/drift/*"]
+  }
+}
