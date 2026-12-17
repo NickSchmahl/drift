@@ -1,0 +1,189 @@
+{
+ "burst": {
+  "anchor": [
+   18,
+   8
+  ],
+  "frames": 6,
+  "size": [
+   36,
+   18
+  ]
+ },
+ "corridor_x": {
+  "anchor": [
+   17,
+   17
+  ],
+  "frames": 2,
+  "size": [
+   36,
+   25
+  ]
+ },
+ "corridor_y": {
+  "anchor": [
+   17,
+   17
+  ],
+  "frames": 2,
+  "size": [
+   36,
+   25
+  ]
+ },
+ "ember": {
+  "anchor": [
+   0,
+   0
+  ],
+  "frames": 1,
+  "size": [
+   1,
+   1
+  ]
+ },
+ "meteor": {
+  "anchor": [
+   4,
+   3
+  ],
+  "frames": 1,
+  "size": [
+   8,
+   7
+  ]
+ },
+ "meteor_trail": {
+  "anchor": [
+   -3,
+   19
+  ],
+  "frames": 2,
+  "size": [
+   34,
+   17
+  ]
+ },
+ "module_datacenter": {
+  "anchor": [
+   33,
+   29
+  ],
+  "frames": 2,
+  "size": [
+   68,
+   48
+  ]
+ },
+ "module_dock": {
+  "anchor": [
+   33,
+   26
+  ],
+  "frames": 2,
+  "size": [
+   68,
+   45
+  ]
+ },
+ "module_habitat": {
+  "anchor": [
+   33,
+   31
+  ],
+  "frames": 2,
+  "size": [
+   68,
+   50
+  ]
+ },
+ "module_lab": {
+  "anchor": [
+   33,
+   27
+  ],
+  "frames": 2,
+  "size": [
+   68,
+   46
+  ]
+ },
+ "module_storage": {
+  "anchor": [
+   33,
+   27
+  ],
+  "frames": 2,
+  "size": [
+   68,
+   46
+  ]
+ },
+ "shield": {
+  "anchor": [
+   42,
+   39
+  ],
+  "frames": 4,
+  "size": [
+   85,
+   63
+  ]
+ },
+ "shield_hit": {
+  "anchor": [
+   16,
+   8
+  ],
+  "frames": 5,
+  "size": [
+   33,
+   17
+  ]
+ },
+ "smoke": {
+  "anchor": [
+   0,
+   0
+  ],
+  "frames": 1,
+  "size": [
+   2,
+   2
+  ]
+ },
+ "solar_array": {
+  "anchor": [
+   23,
+   19
+  ],
+  "frames": 2,
+  "size": [
+   48,
+   27
+  ]
+ },
+ "spark": {
+  "anchor": [
+   0,
+   0
+  ],
+  "frames": 1,
+  "size": [
+   1,
+   1
+  ]
+ },
+ "warning_light": {
+  "anchor": [
+   0,
+   0
+  ],
+  "frames": 2,
+  "size": [
+   2,
+   2
+  ]
+ }
+}

@@ -1,72 +1,23 @@
 """Stiltest fuer Drift: isometrische Pixel-Art ohne Abhaengigkeiten (nur Standardbibliothek)."""
 import random
-import struct
 import sys
-import zlib
 
-PAL = {
-    "bg0": (11, 14, 26), "bg1": (20, 26, 46),
-    "star": (200, 211, 245), "star_dim": (90, 100, 136),
-    "hull_hi": (214, 222, 234), "hull_top": (184, 196, 214), "hull_l": (125, 138, 163), "hull_r": (74, 84, 107),
-    "outline": (16, 19, 32),
-    "win": (255, 211, 110), "win_glow": (255, 158, 61),
-    "pan_dark": (31, 59, 115), "pan_l": (62, 111, 201), "pan_line": (143, 179, 255),
-    "shield": (95, 227, 255), "shield_dim": (42, 143, 176),
-    "rock": (138, 106, 82), "rock_dark": (77, 58, 46), "fire": (255, 106, 61), "fire2": (255, 211, 110),
-    "red": (224, 72, 72), "green": (92, 220, 120),
-    "planet1": (52, 40, 84), "planet2": (74, 56, 112), "planet_rim": (150, 120, 200),
-}
+from palette import PAL
+from pxl import Layer as BaseLayer, box, write_png
 
 W, H, SCALE = 192, 128, 4
-
-
-class Layer:
-    def __init__(self):
-        self.px = {}
-
-    def plot(self, x, y, c):
-        if 0 <= x < W and 0 <= y < H:
-            self.px[(x, y)] = c
-
-    def block(self, x, y, c):
-        for dx in (0, 1):
-            for dy in (0, 1):
-                self.plot(x + dx, y + dy, c)
-
-    def outlined(self, c="outline"):
-        out = dict(self.px)
-        for (x, y) in self.px:
-            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                if (nx, ny) not in self.px and 0 <= nx < W and 0 <= ny < H:
-                    out[(nx, ny)] = c
-        self.px = out
-        return self
 
 
 OX, OY = 40, 34
 
 
+class Layer(BaseLayer):
+    def __init__(self):
+        super().__init__(OX, OY, clip=(W, H))
+
+
 def iso(x, y, z):
     return OX + 2 * (x - y), OY + (x + y) - z
-
-
-def box(layer, X, Y, Z, w, d, h, top="hull_top", left="hull_l", right="hull_r", hi=True):
-    for x in range(w):
-        for z in range(h):
-            layer.block(*iso(X + x, Y + d, Z + z), left)
-    for y in range(d):
-        for z in range(h):
-            layer.block(*iso(X + w, Y + y, Z + z), right)
-    for x in range(w):
-        for y in range(d):
-            layer.block(*iso(X + x, Y + y, Z + h), top)
-    if hi:
-        for x in range(w):
-            sx, sy = iso(X + x, Y + d, Z + h)
-            layer.plot(sx, sy, "hull_hi"); layer.plot(sx + 1, sy, "hull_hi")
-        for y in range(d):
-            sx, sy = iso(X + w, Y + y, Z + h)
-            layer.plot(sx + 1, sy, "hull_hi")
 
 
 def window_row(layer, X, Y, Z, n, step):
@@ -185,19 +136,7 @@ def render(path):
         for (x, y), c in layer.px.items():
             img[y][x] = PAL[c]
 
-    raw = b""
-    for row in img:
-        line = b"".join(bytes(c) * SCALE for c in row)
-        raw += (b"\x00" + line) * SCALE
-
-    def chunk(t, data):
-        return struct.pack(">I", len(data)) + t + data + struct.pack(">I", zlib.crc32(t + data) & 0xFFFFFFFF)
-
-    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W * SCALE, H * SCALE, 8, 2, 0, 0, 0))
-    png += chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
-    with open(path, "wb") as f:
-        f.write(png)
-
+    write_png(path, W, H, {(x, y): img[y][x] for y in range(H) for x in range(W)}, scale=SCALE, alpha=False)
 
 if __name__ == "__main__":
     render(sys.argv[1])

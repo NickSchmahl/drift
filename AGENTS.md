@@ -19,13 +19,13 @@ Lies zuerst [`docs/konzept.md`](docs/konzept.md) ganz, besonders „Entscheidung
 
 Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNGs werden über `zlib` und `struct` selbst geschrieben.
 
-- Eine feste Palette, die alle Assets teilen (heute noch als `PAL` in `tools/pixelart/drift_style_test.py`, soll in eine eigene Datei).
+- Eine feste Palette, die alle Assets teilen: `tools/pixelart/palette.py`. Bausteine (`iso`, Ebenen, `box`, Umriss, PNG) in `tools/pixelart/pxl.py`.
+- Sprites fürs Spiel erzeugt `python3 tools/pixelart/make_sprites.py` nach `game/assets/sprites/` (PNG plus `sprites.json` mit Anker, Größe, Bildanzahl). Mit `--preview datei.png` entsteht ein Übersichtsbild zum Ansehen. Erzeugte Dateien werden mit committet.
 - Isometrie 2:1 mit Weltkoordinaten: `iso(x, y, z) -> (OX + 2*(x - y), OY + (x + y) - z)`. Alle Objekte liegen im selben Raum.
 - Flächen mit 2×2-Pixelblöcken füllen, sonst entstehen Schachbrettlücken.
 - Jedes Objekt in eine eigene Ebene; die Außenlinie entsteht danach automatisch (jeder leere Nachbarpixel eines gefüllten Pixels wird Umriss).
 - Zeichenreihenfolge von hinten nach vorne.
 - Arbeitsweise: rendern, Bild selbst ansehen, nachbessern.
-- Bekannte Schwäche: Die Glanzkante oben rechts an Boxen ist noch gestrichelt.
 - Sprites für Godot als einzelne PNGs bzw. Sprite-Sheets; Nachbessern von Hand in einem freien Editor (z. B. Pixelorama).
 - `docs/stiltest.png` ist die Referenz für den Look.
 
