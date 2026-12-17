@@ -88,6 +88,12 @@ def main():
         out = c.run(tool)
         results.append(check(tool, re.search(pattern, out) is not None, out.splitlines()[0] if out else ""))
 
+    results.append(check("Shell schaltet Bracketed Paste ein", b"\x1b[?2004h" in c.buf))
+    # So fuegt die Konsole ein: Text in ESC[200~ ... ESC[201~, Zeilenenden als CR.
+    c.send("\x1b[200~printf '%s\\n' eingefuegt-$((40+2))\x1b[201~\r")
+    c.read_until(rb"[\r\n]eingefuegt-42\r?\n", timeout=10)
+    results.append(check("Einfuegen per Bracketed Paste", True))
+
     c.send("rm -f vimtest.txt; vim vimtest.txt\r")
     c.read_until(rb"\x1b\[\?1049h", timeout=10)
     results.append(check("vim schaltet auf alternativen Bildschirm", True))

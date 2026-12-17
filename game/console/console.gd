@@ -16,6 +16,8 @@ var _session_open := false
 var _retry_in := 0.0
 var _since_handshake := 0.0
 var _sent_size := Vector2i.ZERO
+## Ob die laufende Anwendung (bash, vim) Bracketed Paste eingeschaltet hat (ESC[?2004h).
+var _bracketed_paste := false
 
 @onready var terminal: Terminal = %Terminal
 @onready var status_label: Label = %Status
@@ -76,6 +78,7 @@ func _read_output() -> void:
 		return
 	var result: Array = _stream.get_partial_data(available)
 	if result[0] == OK:
+		_track_paste_mode(result[1])
 		terminal.write(result[1])
 
 
@@ -89,6 +92,48 @@ func _sync_size() -> void:
 	_control.put_data(("%s %d %d\n" % [_token, term_size.x, term_size.y]).to_utf8_buffer())
 	_sent_size = term_size
 	_set_status("verbunden · %d×%d" % [term_size.x, term_size.y], Color("5cdc78"))
+
+
+## Kopieren und Einfügen. GodotXterm bringt nur Kopieren beim Markieren mit, Einfügen fehlt.
+## macOS: Cmd+C / Cmd+V. Windows und Linux: Strg+Umschalt+C / Strg+Umschalt+V,
+## denn Strg+C muss als Abbruch bei der Shell ankommen.
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or not terminal.has_focus():
+		return
+	var shortcut := (
+		key.meta_pressed if OS.get_name() == "macOS" else (key.ctrl_pressed and key.shift_pressed)
+	)
+	if not shortcut:
+		return
+	if key.keycode == KEY_V:
+		_paste(DisplayServer.clipboard_get())
+		get_viewport().set_input_as_handled()
+	elif key.keycode == KEY_C:
+		var selection := terminal.copy_selection()
+		if not selection.is_empty():
+			DisplayServer.clipboard_set(selection)
+		get_viewport().set_input_as_handled()
+
+
+func _paste(text: String) -> void:
+	if text.is_empty() or not _session_open:
+		return
+	# Zeilenenden wie beim Tippen: Enter schickt CR.
+	text = text.replace("\r\n", "\r").replace("\n", "\r")
+	if _bracketed_paste:
+		text = "\u001b[200~" + text + "\u001b[201~"
+	_stream.put_data(text.to_utf8_buffer())
+
+
+func _track_paste_mode(data: PackedByteArray) -> void:
+	var text := data.get_string_from_ascii()
+	var on := text.rfind("\u001b[?2004h")
+	var off := text.rfind("\u001b[?2004l")
+	if on > off:
+		_bracketed_paste = true
+	elif off > on:
+		_bracketed_paste = false
 
 
 func _on_terminal_data_sent(data: PackedByteArray) -> void:

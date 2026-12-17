@@ -59,11 +59,16 @@ Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekomm
 3. Projekt in Godot öffnen: im Projektmanager auf **Importieren**, dann `game/project.godot` im Repo auswählen. Wichtig ist der Ordner `game/`, nicht der Repo-Ordner selbst.
 4. Starten mit **▶ oben rechts** (oder F5 unter Windows/Linux, Cmd+B unter macOS). Oben rechts im Spiel steht der Verbindungsstatus. Wenn der Container nicht läuft, versucht das Spiel es alle zwei Sekunden erneut.
 
-Godot 4.8 zeigt das laufende Spiel im Editor-Reiter **Game**. Damit Tastatur und Maus beim Spiel ankommen, in dessen Werkzeugleiste den Modus **Input** wählen (nicht 2D oder 3D, die wählen Knoten aus). Dann einmal ins Terminal klicken. Wer lieber ein eigenes Fenster hat: im Game-Reiter über das Menü ⋮ „Spiel einbetten“ (*Embed Game on Next Play*) ausschalten.
+Godot 4.8 zeigt das laufende Spiel im Editor-Reiter **Game**. Damit Tastatur und Maus beim Spiel ankommen, in dessen Werkzeugleiste den Modus **Input** wählen (nicht 2D oder 3D, die wählen Knoten aus). Dann einmal ins Terminal klicken. **Eigenes Fenster (empfohlen):** im Game-Reiter ganz rechts in der Werkzeugleiste auf den kleinen Pfeil ⌄ neben den drei Fenster-Symbolen klicken und *Embed Game on Next Play* abwählen. Beim nächsten ▶ startet das Spiel in einem eigenen Fenster, das sich frei verschieben und an den Rändern größer ziehen lässt. Im selben Menü gibt es *Make Game Workspace Floating on Next Play*, falls die Einbettung bleiben, aber in einem eigenen Fenster schweben soll.
 
-Am schärfsten ist die Konsole in einem eigenen Fenster. Eingebettet zeichnet Godot das Spiel in 1280×720 und verkleinert es auf die Fläche des Game-Reiters. Mit den Knöpfen rechts neben „1280x720“ lässt es sich an die Fläche anpassen. Auf Retina-Bildschirmen macht das Spiel sein eigenes Fenster passend größer, aber nur beim Start über ▶ (Projekt starten), nicht beim Start einer einzelnen Szene.
+Am schärfsten ist die Konsole in einem eigenen Fenster. Eingebettet zeichnet Godot das Spiel in 1280×720 und verkleinert es auf die Fläche des Game-Reiters. Mit den drei Fenster-Symbolen rechts in der Werkzeugleiste lässt es sich an die Fläche anpassen (feste Größe, Seitenverhältnis halten, strecken). Auf Retina-Bildschirmen macht das Spiel sein eigenes Fenster passend größer, aber nur beim Start über ▶ (Projekt starten), nicht beim Start einer einzelnen Szene.
 
 Fehlt das Addon oder hat Godot es noch nicht geladen, zeigt das Spielfenster einen Hinweis statt der Konsole. Nach der Installation des Addons den Editor einmal neu starten (*Projekt → Projekt neu laden*).
+
+### Kopieren und Einfügen
+
+- macOS: **Cmd+C** kopiert die Markierung, **Cmd+V** fügt ein.
+- Windows und Linux: **Strg+Umschalt+C** und **Strg+Umschalt+V**. Strg+C bleibt der Abbruch für die Shell.
 
 ### Was du prüfen sollst (Kriterium aus dem Konzept)
 
