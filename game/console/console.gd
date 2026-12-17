@@ -141,11 +141,14 @@ func _input(event: InputEvent) -> void:
 
 ## Trackpad und Magic Mouse liefern unter macOS Wischgesten statt Mausrad-Ereignissen.
 ## GodotXterm scrollt nur beim Mausrad; deshalb werden Gesten in Mausrad-Schritte übersetzt.
+## Die Gesten kommen in Bildpunkten (macOS: scrollingDeltaY), nicht in Zeilen. Eine Zeile ist
+## so hoch wie eine Terminalzelle, umgerechnet in Viewport-Einheiten.
 func _scroll_from_pan(pan: InputEventPanGesture) -> void:
 	if not terminal.is_visible_in_tree() or not terminal.get_global_rect().has_point(pan.position):
 		return
 	get_viewport().set_input_as_handled()
-	_pan_lines += pan.delta.y
+	var line_height := terminal.get_cell_size().y * terminal.get_global_transform().get_scale().y
+	_pan_lines += pan.delta.y / maxf(line_height, 1.0)
 	while absf(_pan_lines) >= 1.0:
 		var up := _pan_lines < 0.0
 		_pan_lines += 1.0 if up else -1.0
