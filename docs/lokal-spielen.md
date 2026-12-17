@@ -59,6 +59,8 @@ Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekomm
 3. Projekt in Godot öffnen: im Projektmanager auf **Importieren**, dann `game/project.godot` im Repo auswählen. Wichtig ist der Ordner `game/`, nicht der Repo-Ordner selbst.
 4. Starten mit **▶ oben rechts** (oder F5 unter Windows/Linux, Cmd+B unter macOS). Oben rechts im Spiel steht der Verbindungsstatus. Wenn der Container nicht läuft, versucht das Spiel es alle zwei Sekunden erneut.
 
+Godot 4.8 zeigt das laufende Spiel im Editor-Reiter **Game**. Damit Tastatur und Maus beim Spiel ankommen, in dessen Werkzeugleiste den Modus **Input** wählen (nicht 2D oder 3D, die wählen Knoten aus). Dann einmal ins Terminal klicken. Wer lieber ein eigenes Fenster hat: im Game-Reiter über das Menü ⋮ „Spiel einbetten“ (*Embed Game on Next Play*) ausschalten.
+
 Fehlt das Addon oder hat Godot es noch nicht geladen, zeigt das Spielfenster einen Hinweis statt der Konsole. Nach der Installation des Addons den Editor einmal neu starten (*Projekt → Projekt neu laden*).
 
 ### Was du prüfen sollst (Kriterium aus dem Konzept)

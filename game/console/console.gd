@@ -64,10 +64,10 @@ func _process(delta: float) -> void:
 func _open_session() -> void:
 	_session_open = true
 	_since_handshake = 0.0
-	var size := Vector2i(terminal.get_cols(), terminal.get_rows())
-	_stream.put_data(("DRIFT %s %d %d\n" % [_token, size.x, size.y]).to_utf8_buffer())
-	_sent_size = size
-	_set_status("verbunden · %d×%d" % [size.x, size.y], Color("5cdc78"))
+	var term_size := Vector2i(terminal.get_cols(), terminal.get_rows())
+	_stream.put_data(("DRIFT %s %d %d\n" % [_token, term_size.x, term_size.y]).to_utf8_buffer())
+	_sent_size = term_size
+	_set_status("verbunden · %d×%d" % [term_size.x, term_size.y], Color("5cdc78"))
 
 
 func _read_output() -> void:
@@ -83,12 +83,12 @@ func _read_output() -> void:
 func _sync_size() -> void:
 	if _since_handshake < 0.5 or _control.get_status() != StreamPeerTCP.STATUS_CONNECTED:
 		return
-	var size := Vector2i(terminal.get_cols(), terminal.get_rows())
-	if size == _sent_size:
+	var term_size := Vector2i(terminal.get_cols(), terminal.get_rows())
+	if term_size == _sent_size:
 		return
-	_control.put_data(("%s %d %d\n" % [_token, size.x, size.y]).to_utf8_buffer())
-	_sent_size = size
-	_set_status("verbunden · %d×%d" % [size.x, size.y], Color("5cdc78"))
+	_control.put_data(("%s %d %d\n" % [_token, term_size.x, term_size.y]).to_utf8_buffer())
+	_sent_size = term_size
+	_set_status("verbunden · %d×%d" % [term_size.x, term_size.y], Color("5cdc78"))
 
 
 func _on_terminal_data_sent(data: PackedByteArray) -> void:
