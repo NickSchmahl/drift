@@ -5,6 +5,9 @@ extends Control
 ## Port 7681: PTY-Sitzung. Erste Zeile ist der Handshake "DRIFT <token> <cols> <rows>".
 ## Port 7682: Größenänderungen als Zeilen "<token> <cols> <rows>".
 
+## Die Shell-Sitzung ist zu Ende, etwa nach `exit`. Danach verbindet die Konsole neu.
+signal session_ended
+
 const FONT_SIZE := 16
 const LABEL_SIZE := 16
 const MARGINS := {"left": 16, "top": 12, "right": 16, "bottom": 16}
@@ -75,7 +78,10 @@ func _process(delta: float) -> void:
 		_:
 			if _session_open:
 				_session_open = false
-				terminal.write("\r\n\u001b[38;5;209m[Verbindung zur Shell getrennt]\u001b[0m\r\n")
+				terminal.write(
+					"\r\n\u001b[38;5;209m[Sitzung beendet, neue Sitzung folgt]\u001b[0m\r\n"
+				)
+				session_ended.emit()
 			_set_status("keine Verbindung · docker compose up -d shell", Color("e04848"))
 			_retry_in -= delta
 			if _retry_in <= 0.0:

@@ -54,7 +54,7 @@ Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekomm
    python3 shell/test_console.py
    ```
 
-   Am Ende sollte „17/17 Pruefungen bestanden“ stehen.
+   Am Ende sollte „18/18 Pruefungen bestanden“ stehen.
 
 3. Projekt in Godot öffnen: im Projektmanager auf **Importieren**, dann `game/project.godot` im Repo auswählen. Wichtig ist der Ordner `game/`, nicht der Repo-Ordner selbst.
 4. Starten mit **▶ oben rechts** (oder F5 unter Windows/Linux, Cmd+B unter macOS). Oben rechts im Spiel steht der Verbindungsstatus. Wenn der Container nicht läuft, versucht das Spiel es alle zwei Sekunden erneut.
@@ -114,7 +114,7 @@ Nach etwa 25 Sekunden steht der Morgenbericht im Logbuch. Alle Endpunkte stehen 
 
 Das Spiel zeigt die Station über das ganze Fenster. Die Konsole steckt im Handgerät:
 
-- **Gerät holen und wegstecken:** F1, auf macOS auch ⌘T, sonst Strg+Umschalt+T. Ist das Gerät weggesteckt, holt es auch Tab hervor. Escape bleibt beim Terminal, wegen vim.
+- **Gerät holen und wegstecken:** F1, auf macOS auch ⌘T, sonst Strg+Umschalt+T. Ist das Gerät weggesteckt, holt es auch Tab hervor. Escape bleibt beim Terminal, wegen vim. `exit` in der Shell steckt das Gerät ebenfalls weg; beim nächsten Herausholen wartet eine frische Sitzung.
 - **Seite oder Vollbild:** F2, auf macOS auch ⌘⇧T. An der Seite bleibt die Station links sichtbar, im Vollbild hat die Konsole fast den ganzen Platz.
 - Unten im Rahmen steht eine Statusleiste mit Zeit, Energie und Warnungen. Oben rechts blinkt eine Leuchte, wenn ein Schauer kommt oder läuft.
 - Die Konsole zeichnet in voller Bildschirmauflösung, auch auf Retina.

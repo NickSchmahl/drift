@@ -110,7 +110,19 @@ def main():
     out = c.run("cat vimtest.txt").strip()
     results.append(check("vim schreibt Datei", out == "Hallo Station", out))
 
+    # Das Spiel steckt das Gerät weg, wenn die Sitzung endet: exit muss die Verbindung schließen.
     c.send("exit\r")
+    closed = False
+    deadline = time.time() + 5
+    while time.time() < deadline:
+        c.sock.settimeout(0.5)
+        try:
+            if not c.sock.recv(65536):
+                closed = True
+                break
+        except socket.timeout:
+            continue
+    results.append(check("exit beendet die Sitzung", closed))
     c.sock.close()
     r.close()
     print("\n%d/%d Pruefungen bestanden" % (sum(results), len(results)))

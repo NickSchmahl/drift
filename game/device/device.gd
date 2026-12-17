@@ -5,6 +5,7 @@ extends Control
 ## Tasten (Escape bleibt beim Terminal, wegen vim):
 ## - F1, Cmd+T (macOS) oder Strg+Umschalt+T: holen und wegstecken. Weggesteckt auch Tab.
 ## - F2 oder Cmd+Umschalt+T (macOS): zwischen Seite und Vollbild wechseln.
+## - `exit` in der Shell steckt das Gerät ebenfalls weg.
 ##
 ## Seite: Das Gerät steht rechts, die Station bleibt links sichtbar (die Kamera rückt sie dorthin).
 ## Vollbild: Das Gerät nimmt fast alles ein; was draußen los ist, zeigt die Statusleiste im Rahmen.
@@ -70,6 +71,8 @@ func _ready() -> void:
 	# (Skalierung 1/f mal Fensterfaktor f = 1), nicht doppelt und dann verkleinert.
 	console.oversampling_with_scale = CanvasItem.OVERSAMPLING_WITH_SCALE_ENABLED
 
+	# `exit` in der Shell steckt das Gerät weg; die Konsole verbindet im Hintergrund neu.
+	console.session_ended.connect(set_open.bind(false))
 	resized.connect(_layout)
 	screen.resized.connect(_fit_console)
 	get_viewport().size_changed.connect(_fit_console)
