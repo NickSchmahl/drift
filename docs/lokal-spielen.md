@@ -69,6 +69,7 @@ Fehlt das Addon oder hat Godot es noch nicht geladen, zeigt das Spielfenster ein
 
 - macOS: **Cmd+C** kopiert die Markierung, **Cmd+V** fügt ein.
 - Windows und Linux: **Strg+Umschalt+C** und **Strg+Umschalt+V**. Strg+C bleibt der Abbruch für die Shell.
+- Zurückscrollen: Mausrad oder Wischen auf dem Trackpad, mit Alt fünfmal so schnell. Jede Taste springt wieder nach unten.
 
 ### Was du prüfen sollst (Kriterium aus dem Konzept)
 

@@ -18,6 +18,8 @@ var _since_handshake := 0.0
 var _sent_size := Vector2i.ZERO
 ## Ob die laufende Anwendung (bash, vim) Bracketed Paste eingeschaltet hat (ESC[?2004h).
 var _bracketed_paste := false
+## Aufgelaufene Wischbewegung (Trackpad), in Zeilen.
+var _pan_lines := 0.0
 
 @onready var terminal: Terminal = %Terminal
 @onready var status_label: Label = %Status
@@ -98,6 +100,9 @@ func _sync_size() -> void:
 ## macOS: Cmd+C / Cmd+V. Windows und Linux: Strg+Umschalt+C / Strg+Umschalt+V,
 ## denn Strg+C muss als Abbruch bei der Shell ankommen.
 func _input(event: InputEvent) -> void:
+	if event is InputEventPanGesture:
+		_scroll_from_pan(event)
+		return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or not terminal.has_focus():
 		return
@@ -114,6 +119,25 @@ func _input(event: InputEvent) -> void:
 		if not selection.is_empty():
 			DisplayServer.clipboard_set(selection)
 		get_viewport().set_input_as_handled()
+
+
+## Trackpad und Magic Mouse liefern unter macOS Wischgesten statt Mausrad-Ereignissen.
+## GodotXterm scrollt nur beim Mausrad; deshalb werden Gesten in Mausrad-Schritte übersetzt.
+func _scroll_from_pan(pan: InputEventPanGesture) -> void:
+	if not terminal.get_global_rect().has_point(pan.position):
+		return
+	get_viewport().set_input_as_handled()
+	_pan_lines += pan.delta.y
+	while absf(_pan_lines) >= 1.0:
+		var up := _pan_lines < 0.0
+		_pan_lines += 1.0 if up else -1.0
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
+		wheel.pressed = true
+		wheel.factor = 0.34  # GodotXterm scrollt 3 × factor Zeilen, also eine Zeile
+		wheel.position = pan.position
+		wheel.global_position = pan.position
+		get_viewport().push_input.call_deferred(wheel, true)
 
 
 func _paste(text: String) -> void:
