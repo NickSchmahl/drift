@@ -19,7 +19,14 @@ while true; do
     if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
       echo "$(date +%H:%M:%S) Neue Commits:"
       git log --oneline HEAD..origin/main
-      git merge -q --ff-only origin/main || echo "Kein Fast-Forward möglich, bitte von Hand lösen."
+      old="$(git rev-parse HEAD)"
+      if git merge -q --ff-only origin/main; then
+        if git diff --name-only "$old" HEAD | grep -qE '^(shell|provider|world-api)/|^compose\.yaml$'; then
+          echo "  Container betroffen, bitte neu bauen: docker compose up -d --build"
+        fi
+      else
+        echo "Kein Fast-Forward möglich, bitte von Hand lösen."
+      fi
     fi
   else
     echo "$(date +%H:%M:%S) fetch fehlgeschlagen, neuer Versuch gleich."

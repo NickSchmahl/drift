@@ -147,7 +147,21 @@ tofu init && tofu apply
 
 Danach `curl -s -X POST $DRIFT_API/v1/sim/sleep` und nach etwa 25 Sekunden `tofu plan`: Wenn ein Meteorit den Schild geholt hat, will OpenTofu ihn neu bauen. Ausprobieren lohnt auch: `strength = 100` mit nur einem Panel, `tofu plan -refresh-only` und `tofu state list`. Alle Ressourcen stehen in [`provider/README.md`](../provider/README.md).
 
-Nach einem `git pull` mit Änderungen am Provider oder an der Shell neu bauen: `docker compose up -d --build`.
+Nach einem `git pull` mit Änderungen am Provider oder an der Shell neu bauen: `docker compose up -d --build`. `tools/dev/follow-main.sh` sagt Bescheid, wenn ein neuer Commit die Container betrifft.
+
+### Woher kommt der Provider?
+
+`drift/station` steht in keiner Registry. Beim Bauen der Shell (`shell/Dockerfile`) wird er aus `provider/` kompiliert und in einen lokalen Provider-Mirror im Image gelegt: `/usr/local/share/drift/providers/registry.opentofu.org/drift/station/0.1.0/linux_<arch>/`. Die Variable `TF_CLI_CONFIG_FILE=/etc/drift/tofurc` sagt `tofu`, dass es `drift/*` nur dort sucht und alles andere wie gewohnt aus dem Netz holt. `tofu init` verhält sich deshalb wie bei einem echten Provider, mit Versionsauswahl und Lockdatei.
+
+Meldet `tofu init` „provider registry registry.opentofu.org does not have a provider named registry.opentofu.org/drift/station“, läuft noch ein Shell-Image ohne Provider. Dann `docker compose up -d --build` und die Konsole neu verbinden (sie verbindet sich von selbst). Prüfen in der Konsole:
+
+```bash
+echo $TF_CLI_CONFIG_FILE
+```
+
+```bash
+ls -R /usr/local/share/drift/providers
+```
 
 ## Stiltest rendern
 
