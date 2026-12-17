@@ -39,7 +39,7 @@ Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNG
 
 ## Cloud-Umgebung
 
-- Werkzeuge kommen aus dem Setup-Skript der Cloud-Umgebung; eine Kopie liegt in `scripts/cloud-setup.sh`. Wer dort etwas ändert, ändert beides.
+- Werkzeuge kommen aus dem Setup-Skript der Cloud-Umgebung „drift“; eine Kopie liegt in `scripts/cloud-setup.sh`. Wer dort etwas ändert, ändert beides.
 - Vorhanden: `go`, `python3`, `git`, `vim`, `docker`, `tofu`, `kubectl`, `kind`, `socat`, `sqlite3`.
 - Der Docker-Dienst läuft nicht von selbst. Bei Bedarf starten: `scripts/start-docker.sh`.
 - Docker-Builds brauchen wegen des Proxys `--network host` und das CA-Bundle `/root/.ccr/ca-bundle.crt` (siehe `/root/.ccr/README.md`).
