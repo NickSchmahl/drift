@@ -1,3 +1,4 @@
+class_name StationPanel
 extends Control
 ## Stationsansicht mit Anzeigeleiste. Verbindet WorldLink mit der isometrischen Ansicht
 ## und zeigt Uhr, Energie, Sensorwarnung und die letzten Logbucheinträge.
@@ -19,6 +20,8 @@ var _log: Array[String] = []
 var _blink := 0.0
 var _alert_level := 0
 var _pinch := 0.0
+## Vom Handgerät verdeckte Fläche (leer, wenn weggesteckt).
+var _cover := Rect2()
 
 @onready var link: WorldLink = $WorldLink
 @onready var container: SubViewportContainer = $ViewContainer
@@ -31,6 +34,7 @@ var _pinch := 0.0
 @onready var hint_label: Label = %Hint
 @onready var alert_label: Label = %Alert
 @onready var log_label: RichTextLabel = %Log
+@onready var hud: MarginContainer = $Hud
 
 
 func _ready() -> void:
@@ -77,8 +81,25 @@ func _input(event: InputEvent) -> void:
 			return
 	if step != 0:
 		container.stretch_shrink = clampi(container.stretch_shrink + step, MIN_SHRINK, MAX_SHRINK)
+		_apply_cover()
 	if step != 0 or pinch != null:
 		get_viewport().set_input_as_handled()
+
+
+## Das Handgerät meldet, welche Fläche es verdeckt. Steht es an der Seite, rückt die Station
+## in den freien Teil, und die Anzeige weicht aus. Im Vollbild bleibt alles, wie es ist.
+func set_cover(cover: Rect2) -> void:
+	_cover = cover
+	_apply_cover()
+
+
+func _apply_cover() -> void:
+	var free_width := _cover.position.x if _cover.has_area() else size.x
+	if free_width < size.x * 0.25:
+		free_width = size.x
+	var hidden := size.x - free_width
+	view.focus_offset = Vector2(hidden / 2.0 / container.stretch_shrink, 0.0)
+	hud.add_theme_constant_override("margin_right", int(16 + hidden))
 
 
 func _on_connection(connected: bool) -> void:
@@ -96,10 +117,10 @@ func _on_snapshot(state: Dictionary) -> void:
 	var t: float = sim.get("station_time", 0.0)
 	var mode := "×%d" % int(sim.get("speed", 1))
 	if sim.get("sleeping", false):
-		mode = "Schlafphase · noch %s" % _duration(sim.get("sleep_until", t) - t)
+		mode = "Schlafphase · noch %s" % format_duration(sim.get("sleep_until", t) - t)
 	elif sim.get("paused", false):
 		mode = "angehalten"
-	clock_label.text = "T+ %s  %s" % [_duration(t), mode]
+	clock_label.text = "T+ %s  %s" % [format_duration(t), mode]
 
 	var energy: Dictionary = state.get("energy", {})
 	var production := int(energy.get("production", 0))
@@ -115,7 +136,7 @@ func _on_snapshot(state: Dictionary) -> void:
 		_set_alert(
 			(
 				"Sensoren: Schauer in %s · etwa %d Einschläge"
-				% [_duration(left, true), int(warning.get("expected_hits", 0))]
+				% [format_duration(left, true), int(warning.get("expected_hits", 0))]
 			),
 			1
 		)
@@ -129,7 +150,7 @@ func _on_log(entry: Dictionary) -> void:
 	var color: String = LOG_COLORS.get(entry.get("type", ""), "8fa0bd")
 	var line := (
 		"[color=#5a6488]%s[/color] [color=#%s]%s[/color]"
-		% [_duration(t), color, str(entry.get("message", "")).replace("[", "[lb]")]
+		% [format_duration(t), color, str(entry.get("message", "")).replace("[", "[lb]")]
 	)
 	_log.append(line)
 	while _log.size() > LOG_LINES:
@@ -146,7 +167,7 @@ func _set_alert(text: String, level: int) -> void:
 
 ## Stationszeit als hh:mm (mit Sekunden als mm:ss für kurze Abstände).
 @warning_ignore("integer_division")
-static func _duration(seconds: float, short := false) -> String:
+static func format_duration(seconds: float, short := false) -> String:
 	var s := maxi(int(seconds), 0)
 	if short and s < 3600:
 		return "%02d:%02d min" % [s / 60, s % 60]

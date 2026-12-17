@@ -115,7 +115,9 @@ Nach etwa 25 Sekunden steht der Morgenbericht im Logbuch. Alle Endpunkte stehen 
 Das Spiel zeigt die Station über das ganze Fenster. Die Konsole steckt im Handgerät:
 
 - **Gerät holen und wegstecken:** F1, auf macOS auch ⌘T, sonst Strg+Umschalt+T. Ist das Gerät weggesteckt, holt es auch Tab hervor. Escape bleibt beim Terminal, wegen vim.
-- Das Gerät gleitet von unten ins Bild, die Station bleibt dahinter sichtbar. Die Konsole zeichnet in voller Bildschirmauflösung, auch auf Retina.
+- **Seite oder Vollbild:** F2, auf macOS auch ⌘⇧T. An der Seite bleibt die Station links sichtbar, im Vollbild hat die Konsole fast den ganzen Platz.
+- Unten im Rahmen steht eine Statusleiste mit Zeit, Energie und Warnungen. Oben rechts blinkt eine Leuchte, wenn ein Schauer kommt oder läuft.
+- Die Konsole zeichnet in voller Bildschirmauflösung, auch auf Retina.
 
 Die Station holt ihren Zustand per WebSocket von der Welt-API (`ws://127.0.0.1:8080/v1/ws`, über `DRIFT_API` änderbar). Ohne laufende Welt-API steht oben rechts „keine Welt-API“, und das Spiel verbindet sich alle zwei Sekunden neu.
 

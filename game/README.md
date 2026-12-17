@@ -6,7 +6,8 @@ Godot-4-Projekt (entwickelt gegen 4.8, mindestens 4.3). Zeigt ausschließlich de
 
 - `boot/`: Startszene. Prüft, ob GodotXterm geladen ist, und wechselt dann zu `main/`.
 - `main/`: die Station über das ganze Fenster, darüber das Handgerät.
-- `device/`: das Handgerät mit der Bordkonsole. Pixel-Art-Rahmen als Nine-Patch, gleitet mit F1 / ⌘T / Strg+Umschalt+T ins Bild.
+- `main/main.gd`: gibt dem Gerät den Stationszustand und der Station die vom Gerät verdeckte Fläche.
+- `device/`: das Handgerät mit der Bordkonsole. Pixel-Art-Rahmen als Nine-Patch, gleitet mit F1 / ⌘T / Strg+Umschalt+T ins Bild; F2 wechselt zwischen Seite und Vollbild. Statusleiste und Warnleuchte im Rahmen.
   - **Scharfe Schrift:** GodotXterm zeichnet Text in eine eigene Fläche in Größe des Terminals und dann als Bild. Bei Retina würde das vergrößert und unscharf. Das Gerät verkleinert die Konsole deshalb um den Fensterfaktor f (`scale = 1/f`), vergrößert Schrift und Abstände um f (`console.gd`, `set_pixel_scale`) und schaltet `oversampling_with_scale` ein. So wird 1:1 in Bildschirmpixeln gezeichnet.
 - `station/`: die Stationsansicht.
   - `world_link.gd`: WebSocket zur Welt-API (`/v1/ws`), meldet Snapshots und Logbucheinträge.

@@ -33,6 +33,9 @@ const LEGACY_TINT := Color(0.92, 0.87, 0.78)
 const DAMAGED_TINT := Color(0.78, 0.72, 0.72)
 const SMOKE_BELOW := 50
 
+## Verschiebt die Bildmitte, etwa wenn das Handgerät einen Teil verdeckt (Weltpixel).
+var focus_offset := Vector2.ZERO
+
 ## Schlüssel (Objekt-ID oder "cor:<Kind-ID>") -> Node2D
 var _nodes := {}
 ## IDs, die ein Treffer zerstört hat. Sie verschwinden erst, wenn der Meteorit angekommen ist.
@@ -286,7 +289,7 @@ func _follow_camera(delta: float) -> void:
 	for node: Node2D in _nodes.values():
 		lo = lo.min(node.position)
 		hi = hi.max(node.position)
-	var target := (lo + hi) / 2.0 + Vector2(0, -8)
+	var target := (lo + hi) / 2.0 + Vector2(0, -8) + focus_offset
 	camera.position = camera.position.lerp(target, minf(delta * 3.0, 1.0))
 
 

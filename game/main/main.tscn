@@ -1,5 +1,6 @@
-[gd_scene load_steps=3 format=3 uid="uid://1565qyxkbrh6"]
+[gd_scene load_steps=4 format=3 uid="uid://1565qyxkbrh6"]
 
+[ext_resource type="Script" uid="uid://dsta0h8wkhwre" path="res://main/main.gd" id="0_main"]
 [ext_resource type="PackedScene" uid="uid://64rm7ogqrlow" path="res://station/station_panel.tscn" id="1_station"]
 [ext_resource type="PackedScene" uid="uid://cddvtlqwqiurx" path="res://device/device.tscn" id="2_device"]
 
@@ -10,6 +11,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("0_main")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1

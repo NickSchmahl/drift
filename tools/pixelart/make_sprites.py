@@ -435,6 +435,7 @@ def main():
         "size": [DEVICE_SIZE * DEVICE_SCALE] * 2,
         "frames": 1,
         "patch_margin": [m * DEVICE_SCALE for m in DEVICE_MARGIN],
+        "scale": DEVICE_SCALE,
     }
     p, pw, ph = planet()
     write_png(os.path.join(out, "planet.png"), pw, ph, p)

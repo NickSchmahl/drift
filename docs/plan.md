@@ -16,7 +16,7 @@ Jeder Meilenstein endet mit etwas, das Nick lokal ausprobieren kann (siehe [`lok
 - Cloud-Umgebung mit `tofu`, `kubectl`, `kind`, `socat`, `go`, `docker`.
 - Anleitung für das lokale Ausprobieren.
 
-### M1 – Technik-Test Bordkonsole (gebaut, lokaler Test durch Nick offen)
+### M1 – Technik-Test Bordkonsole ✅ (von Nick lokal getestet)
 
 Ziel: Das Terminal im Spiel spricht mit einer echten Shell im Container.
 
@@ -132,6 +132,54 @@ Das ist zugleich eine schöne Spiegelung des Konzepts: Operatoren und CRDs (Deck
 - Wie sichtbar sind die Bewohner? Als Figuren in der Welt, nur als Zahlen und Stimmungen, oder beides?
 - Wie viel Geschichte und Figuren braucht der Aufstieg (Vorgesetzte, Kolleginnen, Beförderungsgespräche)?
 - Gibt es echtes Scheitern (Degradierung), oder nur Rückschläge?
+
+## Neue Ideen: Werkzeuge wachsen mit (Freischaltungen)
+
+Nicks Idee, noch nicht festgelegt: Am Anfang macht man viel von Hand, mit einfachen Werkzeugen. Wer besser wird, schaltet über Erfolge (Achievements) bessere Werkzeuge frei, bis hin zu einer IDE mit Autovervollständigung.
+
+### Grundsatz
+
+Freischaltungen sind echte Werkzeuge und echte Konfiguration, kein Spielzeug-Ersatz („Das Spiel lügt nie über die Werkzeuge“). Freigeschaltet heißt: Das Spiel richtet es im Shell-Container ein, zum Beispiel per Konfigurationsdatei, Paket oder Plugin.
+
+Weil es eine echte Shell ist, kann man vieles auch selbst einschalten (`:syntax on` in vim). Das ist kein Schummeln, sondern Neugier, und könnte selbst ein Erfolg sein („Selbst ist die Crew“).
+
+### Mögliche Stufen
+
+| Stufe | Werkzeuge | Freigeschaltet durch (Beispiele) |
+| --- | --- | --- |
+| Start | bash ohne Extras, `nano` und `vim` ohne Konfiguration, kein Highlighting | – |
+| 1 | Syntaxhervorhebung für HCL in vim und nano, farbiger Prompt mit Git-Zweig | erstes `tofu apply` ohne Fehler |
+| 2 | Tab-Vervollständigung für `tofu`, `kubectl`, `git`; Shell-Verlauf mit Suche | zehn Änderungen sauber per Code |
+| 3 | Terminal mit Tabs und geteilten Flächen (siehe unten) | erste Nacht ohne Verlust |
+| 4 | Editor im Gerät: Godot-`CodeEdit` mit Hervorhebung für HCL und YAML | erstes eigenes Modul (`module`-Block) |
+| 5 | IDE-Funktionen: Autovervollständigung und Fehler beim Tippen über einen echten Language Server (`tofu-ls`), Schema aus `tofu providers schema -json` | Laufbahnstufe, etwa „Systemtechnikerin“ |
+
+### Technik (Skizze)
+
+- Die Welt-API führt Erfolge und Freischaltungen (SQLite) und leitet sie aus echten Ereignissen ab: Provider-Aufrufe, Logbuch, später `tofu show -json`.
+- Die Shell fragt beim Start und auf Wunsch `$DRIFT_API/v1/unlocks` ab. Kleine Skripte schalten danach Konfiguration ein (`~/.vimrc`, `~/.nanorc`, Completion-Dateien). Installiert ist alles schon im Image, nur nicht eingerichtet.
+- Erfolge erscheinen im Logbuch und als kurze Meldung im Gerät.
+
+### Offen
+
+- Woran misst man „besser werden“? Vorschlag: an sauberen Ergebnissen (kein Drift am Morgen, `plan` vor `apply`, kleine Commits), nicht an Tempo.
+- Wie viel Hand-Arbeit am Anfang macht Spaß und ab wann nervt es?
+
+## Neue Ideen: Das Terminal ausbauen
+
+Nick nutzt Ghostty und wünscht sich Tabs und geteilte Flächen wie dort. Zwei Wege, die sich ergänzen:
+
+1. **tmux im Container:** echt, lernbar, läuft überall. Kann eine Freischaltung und eine eigene kleine Lektion sein.
+2. **Geteilte Flächen im Gerät selbst**, wie bei Ghostty: mehrere GodotXterm-Terminals nebeneinander, jedes mit eigener Sitzung. Das Protokoll trägt das schon: Jede Sitzung hat ein eigenes Token im Handshake (`DRIFT <token> <cols> <rows>`).
+
+Dazu eine Konfigurationsdatei fürs Gerät (Tasten, Farben, Schrift), die im Repo des Spielers liegt und als Code geändert wird. Damit wird sogar das Werkzeug selbst „deklariert“.
+
+## Das Gerät und die Spielwelt
+
+Problem: Wenn die Konsole den Bildschirm füllt, sieht man die Station nicht mehr.
+
+- **Umgesetzt:** zwei Lagen. *Seite* (Standard): Das Gerät steht rechts, die Station bleibt links sichtbar, und die Kamera rückt sie in den freien Teil. *Vollbild* (F2): Das Gerät nimmt fast alles ein. In beiden Lagen zeigt eine Statusleiste im unteren Rahmen Zeit, Energie und Warnungen, und eine Leuchte oben rechts blinkt bei Gefahr.
+- **Später denkbar:** ein kleines Außenkamera-Bild im Gerät (zweiter Viewport auf dieselbe Welt), das Gerät meldet sich bei einem Ernstfall von selbst, und die Figur trägt das Gerät sichtbar in der Hand.
 
 ## Arbeitsteilung Cloud und lokal
 
