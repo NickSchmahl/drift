@@ -269,6 +269,61 @@ def warning_light(layer, frame):
         layer.plot(x, y, "red" if frame == 0 else "fire")
 
 
+# --- Handgerät ---------------------------------------------------------------
+
+# Rahmen als Nine-Patch, in Kunstpixeln. Die Ränder dazwischen sind gleichförmig,
+# damit Godot sie strecken kann; Details sitzen nur in den Ecken.
+DEVICE_SIZE = 48
+DEVICE_MARGIN = (10, 10, 10, 14)  # links, oben, rechts, unten
+DEVICE_SCALE = 2  # passt zur Stationsansicht (stretch_shrink 2)
+
+
+def device_frame():
+    n = DEVICE_SIZE
+    ml, mt, mr, mb = DEVICE_MARGIN
+    layer = Layer()
+
+    def cut(x, y):
+        return ((min(x - 1, n - 2 - x), min(y - 1, n - 2 - y)) in
+                {(0, 0), (1, 0), (0, 1)})
+
+    for y in range(1, n - 1):
+        for x in range(1, n - 1):
+            if cut(x, y):
+                continue
+            c = "hull_r"
+            if y == 2 or x == 2:
+                c = "hull_l"
+            elif y == n - 3 or x == n - 3:
+                c = "bg1"
+            layer.plot(x, y, c)
+    # Vertiefung um den Bildschirm
+    x0, y0, x1, y1 = ml - 2, mt - 2, n - mr + 1, n - mb + 1
+    for x in range(x0, x1 + 1):
+        layer.plot(x, y0, "bg1")
+        layer.plot(x, y1, "hull_l")
+        layer.plot(x, y0 + 1, "outline")
+        layer.plot(x, y1 - 1, "outline")
+    for y in range(y0, y1 + 1):
+        layer.plot(x0, y, "bg1")
+        layer.plot(x1, y, "hull_l")
+        layer.plot(x0 + 1, y, "outline")
+        layer.plot(x1 - 1, y, "outline")
+    for y in range(y0 + 2, y1 - 1):
+        for x in range(x0 + 2, x1 - 1):
+            layer.plot(x, y, "bg0")
+    # Lautsprecher oben links, Leuchten oben rechts, Taste unten rechts
+    for x, y in ((3, 4), (5, 4), (4, 5), (3, 6), (5, 6)):
+        layer.plot(x, y, "outline")
+    layer.plot(n - 6, 4, "green")
+    layer.plot(n - 4, 4, "win")
+    for x in range(n - 8, n - 4):
+        layer.plot(x, n - 6, "hull_l")
+        layer.plot(x, n - 5, "outline")
+    layer.outlined()
+    return layer
+
+
 # --- Ausgabe --------------------------------------------------------------
 
 
@@ -372,6 +427,15 @@ def main():
         write_png(os.path.join(out, name + ".png"), w * s["frames"], h, s["pixels"])
         meta[name] = {k: s[k] for k in ("anchor", "size", "frames")}
     write_png(os.path.join(out, "space.png"), 160, 120, space(), alpha=False)
+    frame = device_frame()
+    pixels = {p: PAL[c] for p, c in frame.px.items()}
+    write_png(os.path.join(out, "device_frame.png"), DEVICE_SIZE, DEVICE_SIZE, pixels, scale=DEVICE_SCALE)
+    meta["device_frame"] = {
+        "anchor": [0, 0],
+        "size": [DEVICE_SIZE * DEVICE_SCALE] * 2,
+        "frames": 1,
+        "patch_margin": [m * DEVICE_SCALE for m in DEVICE_MARGIN],
+    }
     p, pw, ph = planet()
     write_png(os.path.join(out, "planet.png"), pw, ph, p)
     with open(os.path.join(out, "sprites.json"), "w") as f:

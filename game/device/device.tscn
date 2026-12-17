@@ -1,0 +1,51 @@
+[gd_scene load_steps=3 format=3 uid="uid://cddvtlqwqiurx"]
+
+[ext_resource type="Script" uid="uid://cxjx2rn1gkenf" path="res://device/device.gd" id="1_device"]
+[ext_resource type="PackedScene" uid="uid://db8irqiuty5st" path="res://console/console.tscn" id="2_console"]
+
+[node name="Device" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_device")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.043, 0.055, 0.102, 0)
+
+[node name="Frame" type="NinePatchRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 480.0
+mouse_filter = 0
+
+[node name="Screen" type="Control" parent="Frame"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Console" parent="Frame/Screen" instance=ExtResource("2_console")]
+unique_name_in_owner = true
+layout_mode = 0
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+grow_horizontal = 1
+grow_vertical = 1

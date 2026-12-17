@@ -28,6 +28,7 @@ var _pinch := 0.0
 @onready var clock_label: Label = %Clock
 @onready var energy_label: Label = %Energy
 @onready var link_label: Label = %Link
+@onready var hint_label: Label = %Hint
 @onready var alert_label: Label = %Alert
 @onready var log_label: RichTextLabel = %Log
 
@@ -38,6 +39,8 @@ func _ready() -> void:
 	link.snapshot_received.connect(_on_snapshot)
 	link.log_received.connect(_on_log)
 	link.connection_changed.connect(_on_connection)
+	var mac := OS.get_name() == "macOS"
+	hint_label.text = "Gerät: F1 · %s" % ("⌘T" if mac else "Strg+Umschalt+T")
 	_on_connection(false)
 
 
@@ -69,6 +72,9 @@ func _input(event: InputEvent) -> void:
 			_pinch = 0.0
 	if not container.get_global_rect().has_point(pos):
 		return
+	for device: Device in get_tree().get_nodes_in_group("device"):
+		if device.covers(pos):
+			return
 	if step != 0:
 		container.stretch_shrink = clampi(container.stretch_shrink + step, MIN_SHRINK, MAX_SHRINK)
 	if step != 0 or pinch != null:

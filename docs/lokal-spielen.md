@@ -4,7 +4,7 @@ Claude arbeitet in Cloud-Sessions und pusht direkt auf `main`. Auf deinem Rechne
 
 ## Stand heute
 
-M1 bis M4 sind da. Links im Fenster ist die Station in isometrischer Pixel-Art zu sehen, rechts die Bordkonsole mit einer echten Shell. Was du dort mit `tofu` baust, erscheint links. Treffer, Provisorien und Schäden sieht man. Eine Spielführung gibt es noch nicht, die kommt mit M5.
+M1 bis M4 sind da. Das Fenster zeigt die Station in isometrischer Pixel-Art. Die Bordkonsole ist ein Handgerät, das du mit F1 (macOS auch ⌘T) herausholst und wieder wegsteckst. Darin läuft eine echte Shell. Was du dort mit `tofu` baust, erscheint in der Station. Treffer, Provisorien und Schäden sieht man. Eine Spielführung gibt es noch nicht, die kommt mit M5.
 
 ## Einmalig einrichten
 
@@ -112,9 +112,14 @@ Nach etwa 25 Sekunden steht der Morgenbericht im Logbuch. Alle Endpunkte stehen 
 
 ## Station im Bild (M4)
 
-Das Spiel startet jetzt mit zwei Hälften: links die Station, rechts die Konsole. Die Trennlinie lässt sich mit der Maus verschieben. Die Station holt ihren Zustand per WebSocket von der Welt-API (`ws://127.0.0.1:8080/v1/ws`, über `DRIFT_API` änderbar). Ohne laufende Welt-API steht oben rechts „keine Welt-API“, und das Spiel verbindet sich alle zwei Sekunden neu.
+Das Spiel zeigt die Station über das ganze Fenster. Die Konsole steckt im Handgerät:
 
-- **Zoom:** Mausrad oder Pinch auf dem Trackpad über der Station, in ganzen Stufen 1× bis 4×.
+- **Gerät holen und wegstecken:** F1, auf macOS auch ⌘T, sonst Strg+Umschalt+T. Ist das Gerät weggesteckt, holt es auch Tab hervor. Escape bleibt beim Terminal, wegen vim.
+- Das Gerät gleitet von unten ins Bild, die Station bleibt dahinter sichtbar. Die Konsole zeichnet in voller Bildschirmauflösung, auch auf Retina.
+
+Die Station holt ihren Zustand per WebSocket von der Welt-API (`ws://127.0.0.1:8080/v1/ws`, über `DRIFT_API` änderbar). Ohne laufende Welt-API steht oben rechts „keine Welt-API“, und das Spiel verbindet sich alle zwei Sekunden neu.
+
+- **Zoom:** Mausrad oder Pinch auf dem Trackpad über der Station (nicht über dem Gerät), in ganzen Stufen 1× bis 4×.
 - **Oben:** Stationszeit (T+ Stunden:Minuten seit Beginn), Tempo oder Schlafphase, Energie (erzeugt / gebraucht, rot bei Mangel).
 - **Warnung:** gelb, wenn die Sensoren einen Schauer sehen, mit Countdown; rot blinkend, solange er läuft.
 - **Unten:** die letzten Logbucheinträge.
@@ -130,7 +135,7 @@ Damit kommt der erste Schauer nach etwa zwei Sekunden Echtzeit. Zurück auf norm
 
 Beim ersten Öffnen nach dem Pull importiert Godot die neuen Bilder aus `game/assets/sprites/`. Die dabei entstehenden `.import`-Dateien sind absichtlich nicht im Repo.
 
-**Bitte prüfen und zurückmelden:** Ist die Pixel-Art scharf (keine verwaschenen oder ungleich breiten Pixel)? Liegen Module, Gänge und Panels richtig übereinander? Fühlen sich die Treffer gut an? Gibt es Fehler im Godot-Bereich „Ausgabe“ oder „Debugger“?
+**Bitte prüfen und zurückmelden:** Ist die Schrift im Gerät jetzt scharf? Ist die Pixel-Art scharf (keine verwaschenen oder ungleich breiten Pixel)? Liegen Module, Gänge und Panels richtig übereinander? Fühlen sich die Treffer gut an? Gibt es Fehler im Godot-Bereich „Ausgabe“ oder „Debugger“?
 
 ## Station als Code (M3)
 

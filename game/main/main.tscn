@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3 uid="uid://1565qyxkbrh6"]
 
 [ext_resource type="PackedScene" uid="uid://64rm7ogqrlow" path="res://station/station_panel.tscn" id="1_station"]
-[ext_resource type="PackedScene" uid="uid://db8irqiuty5st" path="res://console/console.tscn" id="2_console"]
+[ext_resource type="PackedScene" uid="uid://cddvtlqwqiurx" path="res://device/device.tscn" id="2_device"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -20,19 +20,8 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.043, 0.055, 0.102, 1)
 
-[node name="Split" type="HSplitContainer" parent="."]
+[node name="StationPanel" parent="." instance=ExtResource("1_station")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="StationPanel" parent="Split" instance=ExtResource("1_station")]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.2
-
-[node name="Console" parent="Split" instance=ExtResource("2_console")]
-layout_mode = 2
-size_flags_horizontal = 3
+[node name="Device" parent="." instance=ExtResource("2_device")]
+layout_mode = 1

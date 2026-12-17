@@ -1,8 +1,13 @@
+class_name BoardConsole
 extends Control
 ## Bordkonsole: verbindet das GodotXterm-Terminal per TCP mit der Shell im Container (shell/).
 ##
 ## Port 7681: PTY-Sitzung. Erste Zeile ist der Handshake "DRIFT <token> <cols> <rows>".
 ## Port 7682: Größenänderungen als Zeilen "<token> <cols> <rows>".
+
+const FONT_SIZE := 16
+const LABEL_SIZE := 16
+const MARGINS := {"left": 16, "top": 12, "right": 16, "bottom": 16}
 
 @export var host := "127.0.0.1"
 @export var port := 7681
@@ -23,13 +28,26 @@ var _pan_lines := 0.0
 
 @onready var terminal: Terminal = %Terminal
 @onready var status_label: Label = %Status
+@onready var title_label: Label = %Title
+@onready var margin: MarginContainer = $Margin
 
 
 func _ready() -> void:
 	_token = "c%08x" % randi()
 	terminal.data_sent.connect(_on_terminal_data_sent)
-	terminal.grab_focus.call_deferred()
 	_connect()
+
+
+## Schärfe: GodotXterm zeichnet Text erst in eine eigene Fläche in der Größe des Terminals
+## und dann als Bild. Bei Retina-Skalierung würde dieses Bild vergrößert und unscharf.
+## Wer die Konsole einbettet, verkleinert sie deshalb um den Faktor f (scale = 1/f)
+## und ruft dies hier auf: Schrift und Abstände wachsen um f, gezeichnet wird 1:1.
+func set_pixel_scale(f: float) -> void:
+	terminal.add_theme_font_size_override("font_size", roundi(FONT_SIZE * f))
+	for label: Label in [title_label, status_label]:
+		label.add_theme_font_size_override("font_size", roundi(LABEL_SIZE * f))
+	for side: String in MARGINS:
+		margin.add_theme_constant_override("margin_" + side, roundi(MARGINS[side] * f))
 
 
 func _connect() -> void:
@@ -124,7 +142,7 @@ func _input(event: InputEvent) -> void:
 ## Trackpad und Magic Mouse liefern unter macOS Wischgesten statt Mausrad-Ereignissen.
 ## GodotXterm scrollt nur beim Mausrad; deshalb werden Gesten in Mausrad-Schritte übersetzt.
 func _scroll_from_pan(pan: InputEventPanGesture) -> void:
-	if not terminal.get_global_rect().has_point(pan.position):
+	if not terminal.is_visible_in_tree() or not terminal.get_global_rect().has_point(pan.position):
 		return
 	get_viewport().set_input_as_handled()
 	_pan_lines += pan.delta.y

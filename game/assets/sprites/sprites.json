@@ -32,6 +32,23 @@
    25
   ]
  },
+ "device_frame": {
+  "anchor": [
+   0,
+   0
+  ],
+  "frames": 1,
+  "patch_margin": [
+   20,
+   20,
+   20,
+   28
+  ],
+  "size": [
+   96,
+   96
+  ]
+ },
  "ember": {
   "anchor": [
    0,
