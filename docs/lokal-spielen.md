@@ -38,7 +38,7 @@ tools/dev/follow-main.sh
 
 Das Skript holt alle 20 Sekunden den neuesten Stand von `main` und zeigt die neuen Commits an. Hast du selbst etwas geändert, wartet es, statt etwas zu überschreiben.
 
-Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekommt: Skripte werden neu geladen, Bilder neu importiert, bei offenen Szenen fragt Godot nach. Mit **F5** startest du das Spiel, mit **F6** die gerade offene Szene.
+Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekommt: Skripte werden neu geladen, Bilder neu importiert, bei offenen Szenen fragt Godot nach. Gestartet wird das Spiel mit dem **Play-Knopf ▶ oben rechts** im Editor. Tastenkürzel: **F5** unter Windows und Linux, **Cmd+B** unter macOS (dort macht F5 nichts).
 
 ## Bordkonsole starten (M1)
 
@@ -56,7 +56,10 @@ Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekomm
 
    Am Ende sollte „13/13 Pruefungen bestanden“ stehen.
 
-3. `game/project.godot` in Godot öffnen und mit **F5** starten. Oben rechts steht der Verbindungsstatus. Wenn der Container nicht läuft, versucht das Spiel es alle zwei Sekunden erneut.
+3. Projekt in Godot öffnen: im Projektmanager auf **Importieren**, dann `game/project.godot` im Repo auswählen. Wichtig ist der Ordner `game/`, nicht der Repo-Ordner selbst.
+4. Starten mit **▶ oben rechts** (oder F5 unter Windows/Linux, Cmd+B unter macOS). Oben rechts im Spiel steht der Verbindungsstatus. Wenn der Container nicht läuft, versucht das Spiel es alle zwei Sekunden erneut.
+
+Fehlt das Addon oder hat Godot es noch nicht geladen, zeigt das Spielfenster einen Hinweis statt der Konsole. Nach der Installation des Addons den Editor einmal neu starten (*Projekt → Projekt neu laden*).
 
 ### Was du prüfen sollst (Kriterium aus dem Konzept)
 
