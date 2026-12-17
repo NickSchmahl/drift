@@ -157,7 +157,14 @@ func TestWarningComesBeforeShower(t *testing.T) {
 	if warn == nil || warn.Start != cfg.FirstShower || warn.ExpectedHits < cfg.MinHits {
 		t.Fatalf("Warnung fehlt oder falsch: %+v", warn)
 	}
-	w.Advance(cfg.WarningTime + cfg.ShowerDuration)
+	w.Advance(cfg.WarningTime)
+	if s := w.Sim(); !s.ShowerActive || s.Warning != nil {
+		t.Fatalf("Schauer sollte laufen: %+v", s)
+	}
+	w.Advance(cfg.ShowerDuration)
+	if w.Sim().ShowerActive {
+		t.Fatal("Schauer nach seinem Ende noch aktiv")
+	}
 	types := []string{}
 	for _, e := range *logs {
 		if e.Type == LogWarning || e.Type == LogShower || e.Type == LogHit {

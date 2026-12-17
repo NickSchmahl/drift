@@ -44,7 +44,7 @@ Alle Antworten sind JSON. Fehler kommen als `{"error": {"code", "summary", "deta
 | `GET, PUT, DELETE /v1/{modules,solar-arrays,shields}/{id}` | lesen, ändern, abbauen |
 | `POST /v1/objects/{id}/repair` | von Hand flicken |
 | `POST /v1/objects/{id}/adopt` | in Code übernehmen (der Provider ruft das beim Import auf) |
-| `GET, POST /v1/sim` | Uhr lesen; `{"speed": 60, "paused": false}` setzen |
+| `GET, POST /v1/sim` | Uhr lesen (mit `warning` und `shower_active`); `{"speed": 60, "paused": false}` setzen |
 | `POST /v1/sim/sleep` | Schlafphase, optional `{"hours": 8}` |
 | `GET /v1/logbook?after=&limit=` | Logbuch ab einer ID |
 | `GET /v1/ws` | WebSocket für das Spiel |

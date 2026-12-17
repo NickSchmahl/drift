@@ -179,6 +179,7 @@ func (w *World) simState() SimState {
 	if w.p.Warned && !w.p.Started {
 		s.Warning = &Warning{Start: w.shower.Start, ExpectedHits: len(w.shower.Hits)}
 	}
+	s.ShowerActive = w.p.Started
 	return s
 }
 

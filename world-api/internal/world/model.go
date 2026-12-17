@@ -124,6 +124,8 @@ type SimState struct {
 	Seed        uint64  `json:"seed"`
 	// Warning is set while sensors see an incoming shower.
 	Warning *Warning `json:"warning,omitempty"`
+	// ShowerActive is true while meteors are coming in.
+	ShowerActive bool `json:"shower_active"`
 }
 
 // Warning is what the sensors know about the next shower.
