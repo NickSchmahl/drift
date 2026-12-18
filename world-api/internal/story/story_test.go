@@ -168,6 +168,9 @@ func TestChapterOneFromStartToEnd(t *testing.T) {
 	}
 	e.Sync()
 	s := e.State()
+	if len(s.Recap) == 0 {
+		t.Error("abgeschlossenes Kapitel ohne Rückblick")
+	}
 	if !s.Complete || !strings.HasPrefix(s.Objective, "Freies Spiel") {
 		t.Fatalf("Kapitel abgeschlossen erwartet: %+v", s)
 	}

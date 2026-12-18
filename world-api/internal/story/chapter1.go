@@ -16,6 +16,8 @@ type chapter struct {
 	complete func(c *ctx)
 	// freePlay is the objective after the chapter.
 	freePlay string
+	// recap sums up what the player learned, one line each.
+	recap []string
 }
 
 type step struct {
@@ -122,6 +124,13 @@ func chapterOne() chapter {
 			}
 		},
 		freePlay: "Freies Spiel: Bau die Station aus, alles als Code. Kapitel 2 folgt.",
+		recap: []string{
+			"Von Hand Gebautes hält nur, solange jemand flickt.",
+			"`tofu apply` baut, was im Code steht, und baut neu, was fehlt.",
+			"`git commit` legt fest, was gelten soll. MIRA wendet nur Committetes an.",
+			"Ein Abgleich, der immer wieder `apply` ausführt, hält die Station auch nachts.",
+			"`tofu import` holt Bestehendes in den Code, ohne es neu zu bauen.",
+		},
 	}
 }
 

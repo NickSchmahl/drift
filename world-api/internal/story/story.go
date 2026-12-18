@@ -40,6 +40,8 @@ type State struct {
 	Messages  []Message `json:"messages"`
 	HintsLeft int       `json:"hints_left"`
 	Complete  bool      `json:"complete"`
+	// Recap is what the chapter taught, for the client's closing card. Only once complete.
+	Recap []string `json:"recap,omitempty"`
 }
 
 // progress is the persisted part of the story.
@@ -338,6 +340,7 @@ func (e *Engine) publish() {
 	if st.Complete {
 		st.Objective = e.chapter.freePlay
 		st.HintsLeft = 0
+		st.Recap = e.chapter.recap
 	}
 	e.smu.Lock()
 	changed := !sameState(e.state, st)
