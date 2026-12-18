@@ -551,6 +551,68 @@ def device_frame():
     return layer
 
 
+# --- Logo -------------------------------------------------------------------------
+
+LOGO_LETTERS = {
+    "D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+    "R": ["####.", "#...#", "#...#", "####.", "#..#.", "#...#", "#...#"],
+    "I": ["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"],
+    "F": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+    "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+}
+LOGO_CELL = 4
+LOGO_DEPTH = 5
+
+
+def logo(layer, frame):
+    """DRIFT in Rumpfplatten: Vorderseite mit Lichtkante und einem Schildstreifen, schräg nach
+    hinten oben ausgezogen. Jeder Buchstabe ist eine eigene Ebene mit Umriss; von links nach
+    rechts gezeichnet, verdeckt ein Buchstabe den Auszug seines linken Nachbarn.
+    Im zweiten Bild blinken die Positionslichter."""
+    n = LOGO_CELL
+    gap = LOGO_DEPTH + 3
+    rows_total = 7 * n
+    x0 = 0
+    for ch in "DRIFT":
+        rows = LOGO_LETTERS[ch]
+        face = set()
+        for r, row in enumerate(rows):
+            for c, on in enumerate(row):
+                if on == "#":
+                    for dx in range(n):
+                        for dy in range(n):
+                            face.add((x0 + c * n + dx, r * n + dy))
+        letter = Layer()
+        for k in range(LOGO_DEPTH, 0, -1):
+            for x, y in face:
+                top = (x, y - 1) not in face
+                letter.plot(x + k, y - k, "hull_l" if top else "hull_r")
+        front = Layer()
+        for x, y in face:
+            c = "hull_top"
+            if y < n // 2 or (x, y - 1) not in face:
+                c = "hull_hi"
+            elif y >= rows_total - n:
+                c = "hull_l"
+            if 3 * n + 1 <= y <= 3 * n + 2:
+                c = "shield"
+            elif y == 3 * n + 3:
+                c = "shield_dim"
+            elif (x - 1, y) not in face:
+                c = "hull_hi"
+            if y == 5 * n + 1 and x % 4 == 1 and (x + 1, y) in face and (x - 1, y) in face:
+                c = "win"
+            front.plot(x, y, c)
+        letter.merge(front.outlined()).outlined()
+        layer.merge(letter)
+        x0 += len(rows[0]) * n + gap
+    # Positionslichter auf dem D und dem T.
+    right = x0 - gap - 3
+    for i, lx in enumerate((1, right)):
+        on = (frame + i) % 2 == 0
+        layer.plot(lx + LOGO_DEPTH, -1 - LOGO_DEPTH, "red" if on else "rock_dark")
+        layer.plot(lx + LOGO_DEPTH, -LOGO_DEPTH, "hull_r")
+
 # --- Ausgabe --------------------------------------------------------------
 
 
@@ -622,6 +684,7 @@ def build():
     sprite("ember", dot("fire", 1), outline=False)
     sprite("smoke", dot("hull_r", 2), outline=False)
     sprite("warning_light", warning_light, frames=2, outline=False)
+    sprite("logo", logo, frames=2, outline=False)
 
 
 def preview(path):

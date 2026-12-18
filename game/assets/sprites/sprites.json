@@ -94,6 +94,17 @@
    1
   ]
  },
+ "logo": {
+  "anchor": [
+   2,
+   6
+  ],
+  "frames": 2,
+  "size": [
+   132,
+   36
+  ]
+ },
  "meteor": {
   "anchor": [
    4,
