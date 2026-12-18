@@ -4,7 +4,7 @@ Claude arbeitet in Cloud-Sessions und pusht direkt auf `main`. Auf deinem Rechne
 
 ## Stand heute
 
-M1 bis M5 sind da: Kapitel 1 „Der erste Schild“ ist spielbar, mit Menü, Aufgaben, MIRA als Stations-KI, Hinweisen, Bauen, Flicken, Schlafen und Logbuch. Wie es geht, steht gleich unten unter „Kapitel 1 spielen“.
+M1 bis M5 sind da: Kapitel 1 „Der erste Schild“ ist spielbar, mit Menü, Aufgaben, MIRA als Stations-KI, Hinweisen, Bauen, Flicken, Schlafen und Logbuch. Dazu kommt Kapitel 2 „Das Labor“ (Referenzen, `count`, Energiebudget). Alles außer dem Terminal ist jetzt in Pixel-Schrift, das Spiel hat Ton, und es gibt Erfolge (im Menü unter „Erfolge“). Wie es geht, steht gleich unten unter „Kapitel 1 spielen“ und „Kapitel 2 spielen“.
 
 ## Einmalig einrichten
 
@@ -63,10 +63,23 @@ Oben links steht die Aufgabe, unten links spricht MIRA, die Stations-KI. Ein Kli
 | H | Hinweis von MIRA, beim nächsten Druck genauer |
 | L | Logbuch der Station |
 | Esc | Menü und Fenster schließen (im Gerät gehört Esc der Shell) |
+| M | Ton an und aus (auch im Menü) |
 
 In der Shell hilft `mira help`. Ungefähre Dauer des Kapitels: 20 bis 40 Minuten, je nachdem, wie viel du ausprobierst. Danach kommt eine Abschlusskarte, und das freie Spiel beginnt (Schauer auch tagsüber).
 
 **Bitte prüfen und zurückmelden:** Weißt du immer, was als Nächstes zu tun ist? Sind die Hinweise zu deutlich oder zu vage? Ist der erste Schauer zu hektisch? Fühlt sich der Morgen nach der Nacht wie eine Belohnung an (das Erfolgskriterium aus dem Konzept)? Liest sich MIRA gut, oder redet sie zu viel? Klappen E, B, H und L auf deiner Tastatur?
+
+## Kapitel 2 spielen
+
+Nach Kapitel 1 bietet die Abschlusskarte **Weiter: Kapitel 2** an; später geht es über das Menü (Esc, dann „Weiter: Kapitel 2 · Das Labor“). Vorher einmal die Container neu bauen (`docker compose up -d --build`), die Welt-API hat sich geändert.
+
+Ein Labor soll ans Habitat. Dafür übernimmst du zuerst das Habitat in den Code (`tofu import`), dockst das Labor mit einer Referenz an (`parent = station_module.habitat.id`), baust vier Solarpanels mit `count`, gibst dem Labor einen eigenen Schild, committest und schaust mit `tofu state list` in den State. Zum Schluss kommt ein schwerer Schauer. Tagsüber kommen während des Kapitels nur die Schauer der Geschichte.
+
+**Bitte prüfen und zurückmelden:**
+- **Ton:** Ich kann in der Cloud nichts hören. Sind die Klänge angenehm oder nervig? Sind sie zu laut oder zu leise? Ist das Brummen der Station zu aufdringlich?
+- **Schrift:** Ist die Pixel-Schrift auf deinem Bildschirm scharf, mit gleich breiten Pixeln? Die Oberfläche skaliert nur noch ganzzahlig. Kommt dir auf deinem Mac etwas zu klein oder zu groß vor?
+- **Kapitel 2:** Ist `count` mit den Hinweisen machbar?
+- **Erfolge:** Elf Stück, zwei davon versteckt. Freigeschaltet wird mit einer Einblendung, die Liste steht im Menü. Sind sie zu leicht, zu schwer oder egal?
 
 ## Bordkonsole starten (M1)
 

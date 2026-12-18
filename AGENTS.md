@@ -28,6 +28,8 @@ Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNG
 - Arbeitsweise: rendern, Bild selbst ansehen, nachbessern.
 - Sprites für Godot als einzelne PNGs bzw. Sprite-Sheets; Nachbessern von Hand in einem freien Editor (z. B. Pixelorama).
 - `docs/stiltest.png` ist die Referenz für den Look.
+- **Schrift:** `python3 tools/pixelart/make_font.py` zeichnet die Pixel-Schrift (BMFont: `.fnt` plus `.png`) nach `game/assets/font/`; `--preview datei.png` zeigt Beispielzeilen. Grundhöhe 11 Pixel: Schriftgrößen im Spiel nur als Vielfache von 11 (22 für Text, 33 und 66 für Titel), sonst werden die Pixel ungleich. Statt Umriss gibt es Schatten. Nur das Terminal behält JetBrains Mono (hochauflösend).
+- **Ton:** `python3 tools/sound/make_sfx.py` synthetisiert die Soundeffekte (WAV, reines Python, fester Seed) nach `game/assets/sfx/`. Im Spiel spielt sie der Autoload `Sfx` (`game/audio/sfx.gd`). In der Cloud gibt es keine Tonausgabe: Klänge dort nicht als „gehört“ melden.
 
 ## Arbeitsweise
 
@@ -60,4 +62,5 @@ Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNG
 - Provider: `provider/test-e2e.sh` (echtes `tofu` gegen echte Welt-API, ohne Netz).
 - Shell der Bordkonsole: `shell/test.sh` baut den Container, startet ihn auf Testports und prüft Handshake, Größenänderung, Farben, Einfügen, `vim`, Werkzeuge (auch `nano`) und `tofu init` mit `drift/station` über TCP, genau wie das Spiel. Der Build braucht den benannten Kontext `provider-src` (macht `test.sh` und `compose.yaml`).
 - Story ohne Godot: `python3 shell/test_story.py` spielt Kapitel 1 über die echte Konsole und die Welt-API durch (Stack muss laufen, startet ein neues Spiel).
-- Story im Spiel: `tools/dev/play.sh game/dev/scenarios/chapter1.txt` spielt Kapitel 1 in Godot durch (etwa vier Minuten, startet ein neues Spiel über das Menü). Screenshots ansehen, `godot.log` prüfen.
+- Story im Spiel: `tools/dev/play.sh game/dev/scenarios/chapter1.txt` spielt Kapitel 1 in Godot durch (etwa vier Minuten, startet ein neues Spiel über das Menü), danach `game/dev/scenarios/chapter2.txt` Kapitel 2 (setzt das Ende von Kapitel 1 voraus). Screenshots ansehen, `godot.log` prüfen.
+- `shell/test_story.py` spielt Kapitel 1 und 2 (mit echtem `tofu`: Import, Referenzen, `count`).
