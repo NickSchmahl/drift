@@ -45,6 +45,8 @@ type State struct {
 	// Next is the title of the next chapter, once this one is complete and if there is one.
 	// The client starts it with the signal next_chapter.
 	Next string `json:"next,omitempty"`
+	// Achievements lists every achievement and whether it is unlocked.
+	Achievements []Achievement `json:"achievements"`
 }
 
 // progress is the persisted part of the story.
@@ -65,10 +67,13 @@ type progress struct {
 	// Mark is a number a chapter remembers at its start, e.g. how many commits the logbook had.
 	Mark     int  `json:"mark,omitempty"`
 	Complete bool `json:"complete"`
+	// Achieved holds the unlocked achievements, Counts what they count (repairs, calm nights, ...).
+	Achieved map[string]bool `json:"achieved,omitempty"`
+	Counts   map[string]int  `json:"counts,omitempty"`
 }
 
 func newProgress() progress {
-	return progress{Seen: map[string]bool{}, Ever: map[string]bool{}}
+	return progress{Seen: map[string]bool{}, Ever: map[string]bool{}, Achieved: map[string]bool{}, Counts: map[string]int{}}
 }
 
 // Engine runs one chapter. All changes happen on its own goroutine, fed by a queue: the world calls
@@ -101,11 +106,15 @@ func New(w *world.World, store Store, saved []byte) (*Engine, error) {
 	if e.p.Seen == nil || e.p.Ever == nil {
 		e.p.Seen, e.p.Ever = map[string]bool{}, map[string]bool{}
 	}
+	if e.p.Achieved == nil || e.p.Counts == nil {
+		e.p.Achieved, e.p.Counts = map[string]bool{}, map[string]int{}
+	}
 	e.p.Chapter = min(max(e.p.Chapter, 0), len(e.chapters)-1)
 	e.p.Step = min(e.p.Step, len(e.chapter().steps)-1)
 	if fresh {
 		e.enter()
 	}
+	e.achievementsFromWorld(w.Snapshot()) // a saved station may already deserve some
 	e.publish()
 	w.OnUpdate(func(u world.Update) { e.enqueue(func() { e.onWorld(u) }) })
 	return e, nil
@@ -200,9 +209,11 @@ func (e *Engine) Command(c Command) {
 				e.p.LastToolError = ""
 			}
 		}
-		for _, f := range commandFacts(c) {
+		facts := commandFacts(c)
+		for _, f := range facts {
 			e.learn(f)
 		}
+		e.achievementsFromCommand(c, facts)
 	})
 }
 
@@ -276,7 +287,13 @@ func (e *Engine) onWorld(u world.Update) {
 		case world.LogMorning:
 			e.p.Morning = l.Data
 			e.learn(factMorning)
+		case world.LogAdopted:
+			e.learn(factAdopted)
 		}
+		e.achievementsFromLog(l)
+	}
+	if len(u.Logs) > 0 {
+		e.achievementsFromWorld(e.world.Snapshot())
 	}
 }
 
@@ -364,6 +381,8 @@ func (e *Engine) publish() {
 		Messages:  append([]Message(nil), e.p.Messages...),
 		HintsLeft: len(s.hints) - e.p.HintLevel,
 		Complete:  e.p.Complete,
+
+		Achievements: e.achievements(),
 	}
 	if st.Complete {
 		st.Objective = ch.freePlay
@@ -389,5 +408,15 @@ func (e *Engine) publish() {
 func sameState(a, b State) bool {
 	return a.Chapter == b.Chapter && a.Step == b.Step && a.Index == b.Index && a.Total == b.Total &&
 		a.Objective == b.Objective && a.HintsLeft == b.HintsLeft && a.Complete == b.Complete &&
-		a.Next == b.Next && len(a.Messages) == len(b.Messages)
+		a.Next == b.Next && len(a.Messages) == len(b.Messages) && unlocked(a) == unlocked(b)
+}
+
+func unlocked(s State) int {
+	n := 0
+	for _, a := range s.Achievements {
+		if a.Unlocked {
+			n++
+		}
+	}
+	return n
 }

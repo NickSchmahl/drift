@@ -28,6 +28,7 @@ const (
 	factSleep         = "sleep"
 	factMorning       = "morning"
 	factTofuStateOK   = "tofu_state_ok"
+	factAdopted       = "adopted"
 )
 
 // signalNextChapter is not a fact: it asks the engine to start the next chapter.

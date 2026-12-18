@@ -74,6 +74,10 @@ def step():
     return api("GET", "/v1/story")["step"]
 
 
+def unlocked(achievement):
+    return any(a["id"] == achievement and a["unlocked"] for a in api("GET", "/v1/story")["achievements"])
+
+
 def wait_for(name, cond, timeout=60):
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -107,6 +111,14 @@ def main():
     con.read_until(rb"\$ ", timeout=15)
     con.run("cd ~/station && pwd")
     results.append(check("neue Station mit einem Commit", con.run("git log --oneline | wc -l").strip() == "1"))
+
+    # Eine Pipe meldet wie pipefail: tofu scheitert ohne init, tail nicht. Kein grüner Plan.
+    # Roh senden: run() hängt ein printf an, dann zählte der Exit-Status des printf. Das folgende
+    # run() wartet, bis die Zeile durch ist.
+    con.send("tofu plan -no-color 2>&1 | tail -1\r")
+    con.run("echo ok", timeout=60)
+    time.sleep(1)
+    results.append(check("gescheiterte Pipe ist kein grüner Plan", not unlocked("first_plan")))
 
     api("POST", "/v1/story/signal", {"name": "device_opened"})
     results.append(wait_step("handover"))
@@ -191,6 +203,9 @@ def main():
 
     con.run("git add . && git commit -q -m 'Labor mit Panels und Schild' && git log --oneline | head -1")
     results.append(wait_step("state_list"))
+    con.run("tofu plan -no-color | tail -1", timeout=60)
+    results.append(wait_for("grüner Plan als Erfolg", lambda: unlocked("first_plan"), timeout=10))
+    results.append(check("Erfolge: Redundanz und erster Commit", unlocked("redundant") and unlocked("first_commit")))
     out = con.run("tofu state list")
     results.append(check("state list zeigt die Panels als Liste", "station_solar_array.lab[3]" in out, out.replace("\n", " ")[:160]))
     results.append(wait_step("lab_shower"))
