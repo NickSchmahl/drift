@@ -1,0 +1,18 @@
+#!/bin/bash
+# Legt den Arbeitsordner einer neuen Station an: Übergabenotiz, MIRAs main.tf und ein git-Repo
+# als Logbuch. Läuft nur in einem leeren Ordner.
+#   station-seed [ordner]
+set -euo pipefail
+station=${1:-$HOME/station}
+template=/usr/local/share/drift/station-template
+mkdir -p "$station"
+if [ -n "$(ls -A "$station")" ]; then
+  echo "station-seed: $station ist nicht leer, nichts zu tun." >&2
+  exit 0
+fi
+cp -a "$template/." "$station/"
+cd "$station"
+git init -q -b main
+git add -A
+GIT_AUTHOR_NAME=MIRA GIT_AUTHOR_EMAIL=mira@drift-7.station \
+  git commit -q -m "Anfang der Station als Code"

@@ -1,0 +1,71 @@
+#!/bin/bash
+# mira: die Stations-KI auf der Kommandozeile. Spricht mit der Welt-API ($DRIFT_API).
+set -euo pipefail
+api=${DRIFT_API:-http://world-api:8080}
+log=$HOME/.mira/reconcile.log
+
+usage() {
+  cat <<'TXT'
+mira – Stations-KI der Drift-7
+
+  mira status          Aufgabe, Abgleich und Zustand deines Logbuchs (git)
+  mira hint            nächster Hinweis zur aktuellen Aufgabe
+  mira say             alles, was ich bisher gesagt habe
+  mira reconcile on    Abgleich einschalten: Ich wende committeten Code an, wenn etwas fehlt
+  mira reconcile off   Abgleich ausschalten
+  mira log             Protokoll meines Abgleichs (die echte Ausgabe von tofu)
+  mira help            diese Hilfe
+
+Mein Abgleich ist ein Skript, kein Zauber: cat "$(which mira-reconciler)"
+TXT
+}
+
+# Platzhalter für Tasten im Spiel; in der Shell gelten die Standardtasten.
+keys() {
+  sed -e 's/{key:device}/F1/g' -e 's/{key:use}/E/g' -e 's/{key:build}/B/g' \
+      -e 's/{key:hint}/H/g' -e 's/{key:log}/L/g' -e 's/{key:move}/WASD/g'
+}
+
+get() { curl -fsS -m 5 "$api$1"; }
+
+post() {
+  local out
+  if ! out=$(curl -sS -m 10 -X POST -H 'Content-Type: application/json' --data-binary "${2:-}" "$api$1"); then
+    echo "mira: Welt-API nicht erreichbar ($api)." >&2
+    exit 1
+  fi
+  if jq -e '.error' >/dev/null 2>&1 <<<"$out"; then
+    jq -r '.error | "\(.summary). \(.detail // "")"' <<<"$out" >&2
+    exit 1
+  fi
+  printf '%s' "$out"
+}
+
+status() {
+  local story rec
+  story=$(get /v1/story) || { echo "mira: Welt-API nicht erreichbar ($api)." >&2; exit 1; }
+  rec=$(get /v1/reconcile)
+  jq -r '"\(.chapter) · Schritt \(.index)/\(.total)\nAufgabe: \(.objective)"' <<<"$story" | keys
+  jq -r '
+    "Abgleich: " + (if .enabled then "an" elif .unlocked then "aus" else "noch nicht freigegeben" end)
+    + (if .online then "" else " (Skript meldet sich nicht)" end),
+    (if .repo then "Logbuch: \(.repo.commits) Einträge, " + (if .repo.clean then "alles committet" else "nicht committete Änderungen an .tf-Dateien" end) else empty end),
+    (if .last_run then "Letzter Lauf: " + (if .last_run.skipped then "übersprungen, \(.last_run.skipped)" elif .last_run.ok then "ok, \(.last_run.added) gebaut, \(.last_run.changed) geändert, \(.last_run.destroyed) abgebaut" else "fehlgeschlagen, \(.last_run.message)" end) else empty end)
+  ' <<<"$rec"
+}
+
+case "${1:-help}" in
+  status) status ;;
+  hint) post /v1/story/hint | jq -r '"MIRA: " + .text' | keys | fold -s -w "${COLUMNS:-80}" ;;
+  say) get /v1/story | jq -r '.messages[] | "\(.from): \(.text)"' | keys | fold -s -w "${COLUMNS:-80}" ;;
+  reconcile)
+    case "${2:-}" in
+      on) post /v1/reconcile '{"enabled":true}' >/dev/null && echo "MIRA: Abgleich ist an. Was ich tue, steht in: mira log" ;;
+      off) post /v1/reconcile '{"enabled":false}' >/dev/null && echo "MIRA: Abgleich ist aus." ;;
+      *) echo "Benutzung: mira reconcile on|off" >&2; exit 2 ;;
+    esac ;;
+  log)
+    if [ -f "$log" ]; then tail -n "${2:-40}" "$log"; else echo "Noch kein Abgleich gelaufen."; fi ;;
+  help | -h | --help) usage ;;
+  *) echo "mira: unbekannter Befehl ${1}" >&2; usage >&2; exit 2 ;;
+esac

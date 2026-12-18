@@ -3,7 +3,8 @@
 Aufruf (Container muss laufen, z. B. per `docker compose up -d shell`):
     python3 shell/test_console.py [host] [port]
 
-Prueft Handshake, Fenstergroesse, Groessenaenderung, Farben, vim und die Werkzeuge.
+Prueft Handshake, Fenstergroesse, Groessenaenderung, Farben, vim, die Werkzeuge und die Startdateien
+der Station.
 Nur Standardbibliothek.
 """
 import re
@@ -70,6 +71,14 @@ def main():
 
     size = c.run("stty size").strip()
     results.append(check("Fenstergroesse aus Handshake", size == "30 100", size))
+
+    out = c.run("ls ~/station; git -C ~/station log --oneline | wc -l").split()
+    results.append(check("Neue Station mit Notiz, main.tf und Logbuch",
+                         "UEBERGABE.md" in out and "main.tf" in out and out[-1] == "1", " ".join(out)))
+    out = c.run("mira help | head -1")
+    results.append(check("mira ist da", "Stations-KI" in out, out.strip()))
+    out = c.run("declare -p PROMPT_COMMAND")
+    results.append(check("Shell meldet Befehle an die Station", "__drift_report" in out, out.strip()))
 
     r = socket.create_connection((HOST, RESIZE_PORT), timeout=5)
     r.sendall(("%s 120 40\n" % TOKEN).encode())

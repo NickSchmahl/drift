@@ -36,6 +36,7 @@ COPY --from=tofu /usr/local/bin/tofu /usr/local/bin/tofu
 COPY --from=provider /out/ /usr/local/share/drift/providers/registry.opentofu.org/drift/station/${PROVIDER_VERSION}/linux_${TARGETARCH}/
 COPY tofurc /etc/drift/tofurc
 COPY bin/ /usr/local/bin/
+COPY station-template/ /usr/local/share/drift/station-template/
 COPY home/ /etc/skel/
 
 RUN userdel -r ubuntu 2>/dev/null || true; \

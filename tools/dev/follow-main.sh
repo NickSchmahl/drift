@@ -21,7 +21,7 @@ while true; do
       git log --oneline HEAD..origin/main
       old="$(git rev-parse HEAD)"
       if git merge -q --ff-only origin/main; then
-        if git diff --name-only "$old" HEAD | grep -qE '^(shell|provider|world-api)/|^compose\.yaml$'; then
+        if grep -qE '^(shell|provider|world-api)/|^compose\.yaml$' <<<"$(git diff --name-only "$old" HEAD)"; then
           echo "  Container betroffen, bitte neu bauen: docker compose up -d --build"
         fi
       else

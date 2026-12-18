@@ -1,0 +1,7 @@
+[user]
+	name = Crew
+	email = crew@drift-7.station
+[init]
+	defaultBranch = main
+[advice]
+	detachedHead = false

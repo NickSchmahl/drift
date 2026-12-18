@@ -1,0 +1,5 @@
+# Arbeitsdateien von tofu gehören nicht ins Logbuch.
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info

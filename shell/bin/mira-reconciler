@@ -1,0 +1,126 @@
+#!/bin/bash
+# MIRAs Abgleich-Schleife. Läuft im Hintergrund der Shell (gestartet von console-server).
+#
+# Jede Sekunde: Herzschlag an die Welt-API mit dem Zustand des Repos in ~/station.
+# Ist der Abgleich an und fehlt etwas (oder hat sich der committete Stand geändert, oder ist
+# eine halbe Minute vergangen), führt sie `tofu apply` aus. Aber nur, wenn alle .tf-Dateien
+# committet sind: MIRA wendet nur an, was im Logbuch steht.
+#
+# Beginnt ein neues Spiel, archiviert sie ~/station nach ~/archiv und legt es neu an.
+set -uo pipefail
+api=${DRIFT_API:-http://world-api:8080}
+station=${DRIFT_STATION:-$HOME/station}
+state=$HOME/.mira
+log=$state/reconcile.log
+periodic=30
+mkdir -p "$state"
+
+say() { printf '%s  %s\n' "$(date '+%H:%M:%S')" "$*" >>"$log"; }
+
+repo_json() {
+  local clean=false commits=0 head=""
+  if git -C "$station" rev-parse --git-dir >/dev/null 2>&1; then
+    [ -z "$(git -C "$station" status --porcelain -- '*.tf' '*.tfvars' 2>/dev/null)" ] && clean=true
+    commits=$(git -C "$station" rev-list --count HEAD 2>/dev/null || echo 0)
+    head=$(git -C "$station" rev-parse --short HEAD 2>/dev/null || true)
+  fi
+  jq -nc --argjson clean "$clean" --argjson commits "$commits" --arg head "$head" \
+    '{clean: $clean, commits: $commits, head: $head}'
+}
+
+report() { curl -fsS -m 5 -o /dev/null -H 'Content-Type: application/json' --data-binary "$1" "$api/v1/reconcile/runs"; }
+
+skip() {
+  say "übersprungen: $1"
+  report "$(jq -nc --arg s "$1" '{ok: false, skipped: $s}')"
+}
+
+# reconcile applies the committed code. Returns 0 after a successful apply, 1 if it failed,
+# 2 if it skipped.
+reconcile() {
+  cd "$station" || return 1
+  if ! ls ./*.tf >/dev/null 2>&1; then
+    skip "Kein Code im Ordner station."
+    return 2
+  fi
+  if [ "$(jq -r .clean <<<"$(repo_json)")" != true ]; then
+    skip "Es gibt nicht committete Änderungen an .tf-Dateien. Ich wende nur an, was im Logbuch steht."
+    return 2
+  fi
+  if [ ! -d .terraform ]; then
+    say "tofu init"
+    tofu init -input=false -no-color >>"$log" 2>&1
+  fi
+  say "tofu apply ($(git rev-parse --short HEAD))"
+  local out rc
+  out=$(tofu apply -auto-approve -input=false -no-color -lock-timeout=5s 2>&1)
+  rc=$?
+  printf '%s\n' "$out" >>"$log"
+  if [ $rc -eq 0 ]; then
+    local summary added=0 changed=0 destroyed=0
+    summary=$(grep -E '^Apply complete!' <<<"$out" | tail -1)
+    if [[ $summary =~ ([0-9]+)\ added,\ ([0-9]+)\ changed,\ ([0-9]+)\ destroyed ]]; then
+      added=${BASH_REMATCH[1]} changed=${BASH_REMATCH[2]} destroyed=${BASH_REMATCH[3]}
+    fi
+    report "$(jq -nc --arg m "$summary" --argjson a "$added" --argjson c "$changed" --argjson d "$destroyed" \
+      '{ok: true, added: $a, changed: $c, destroyed: $d, message: $m}')"
+    return 0
+  fi
+  local msg
+  msg=$(grep -m1 -E '^(│ )?Error: ' <<<"$out" | sed 's/^│ //')
+  report "$(jq -nc --arg m "${msg:-tofu apply ist fehlgeschlagen (Exit $rc).}" '{ok: false, message: $m}')"
+  return 1
+}
+
+# due decides whether to run now. Something is missing, the committed code changed, or it is time
+# for the periodic check. After a skip, wait until the repository changes; after a failure, retry
+# every few seconds.
+due() {
+  local pending=$1 head=$2 repo=$3 now
+  now=$(date +%s)
+  if ((now - last_run >= periodic)); then return 0; fi
+  if [ "$pending" != true ] && [ "$head" = "$last_applied" ]; then return 1; fi
+  case $last_result in
+    2) [ "$repo" != "$last_repo" ] ;;
+    1) [ "$head" != "$last_applied" ] || ((now - last_run >= 3)) ;;
+    *) return 0 ;;
+  esac
+}
+
+# new_game archives the player's files of the last game and starts a fresh station.
+new_game() {
+  if [ -n "$(ls -A "$station" 2>/dev/null)" ]; then
+    local dest
+    dest=$HOME/archiv/$(date '+%Y-%m-%d-%H%M%S')
+    mkdir -p "$dest"
+    find "$station" -mindepth 1 -maxdepth 1 -exec mv -t "$dest" {} +
+    say "neues Spiel: alter Stand liegt in $dest"
+  fi
+  station-seed "$station" >>"$log" 2>&1
+}
+
+last_game=$(cat "$state/game" 2>/dev/null || true)
+last_applied="" last_repo="" last_result=0 last_run=0
+while true; do
+  repo=$(repo_json)
+  reply=$(curl -fsS -m 3 -H 'Content-Type: application/json' --data-binary "$repo" \
+    "$api/v1/reconcile/heartbeat" 2>/dev/null) || { sleep 2; continue; }
+  game=$(jq -r .game <<<"$reply")
+  if [ -z "$last_game" ]; then
+    echo "$game" >"$state/game" # erster Kontakt: den vorhandenen Stand übernehmen
+    last_game=$game
+  elif [ "$game" != "$last_game" ]; then
+    new_game
+    echo "$game" >"$state/game"
+    last_game=$game last_applied="" last_repo="" last_result=0 last_run=0
+    continue
+  fi
+  if [ "$(jq -r .enabled <<<"$reply")" = true ]; then
+    head=$(jq -r .head <<<"$repo")
+    if due "$(jq -r .pending <<<"$reply")" "$head" "$repo"; then
+      reconcile
+      last_result=$? last_applied=$head last_repo=$repo last_run=$(date +%s)
+    fi
+  fi
+  sleep 1
+done
