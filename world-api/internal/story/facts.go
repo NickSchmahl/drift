@@ -27,7 +27,11 @@ const (
 	factShowerEnd     = "shower_end"
 	factSleep         = "sleep"
 	factMorning       = "morning"
+	factTofuStateOK   = "tofu_state_ok"
 )
+
+// signalNextChapter is not a fact: it asks the engine to start the next chapter.
+const signalNextChapter = "next_chapter"
 
 // clientSignals are the facts only the game client can see.
 var clientSignals = map[string]bool{factDeviceOpened: true, factLogbookOpened: true}
@@ -73,6 +77,8 @@ func tofuFacts(sub string, exit int) []string {
 		return []string{factTofuPlanOK}
 	case "apply":
 		return []string{factTofuApplyOK}
+	case "state":
+		return []string{factTofuStateOK}
 	}
 	return nil
 }

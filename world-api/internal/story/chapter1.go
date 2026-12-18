@@ -1,6 +1,7 @@
 package story
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/NickSchmahl/drift/world-api/internal/world"
@@ -74,7 +75,12 @@ func (c *ctx) object(id string) *world.Object {
 }
 
 func (c *ctx) schedule(lead, duration float64, hits ...world.ScriptedHit) {
-	if err := c.e.world.ScheduleShower(lead, duration, hits); err != nil {
+	err := c.e.world.ScheduleShower(lead, duration, hits)
+	var we *world.Error
+	if errors.As(err, &we) && we.Code == "shower_pending" {
+		return // a shower is already coming; the step waits for its end just as well
+	}
+	if err != nil {
 		c.e.say("Station", "Sensoren gestört: "+err.Error(), "milestone")
 	}
 }
@@ -98,6 +104,9 @@ func (c *ctx) morningLen(key string) int {
 	}
 	return 0
 }
+
+// campaign is every chapter in order.
+func campaign() []chapter { return []chapter{chapterOne(), chapterTwo()} }
 
 const (
 	habitat = "mod-1"
@@ -123,7 +132,7 @@ func chapterOne() chapter {
 				c.milestone("Gefahren umschalten fehlgeschlagen: " + err.Error())
 			}
 		},
-		freePlay: "Freies Spiel: Bau die Station aus, alles als Code. Kapitel 2 folgt.",
+		freePlay: "Freies Spiel. Kapitel 2 wartet: {key:menu} und dann „Weiter“.",
 		recap: []string{
 			"Von Hand Gebautes hält nur, solange jemand flickt.",
 			"`tofu apply` baut, was im Code steht, und baut neu, was fehlt.",

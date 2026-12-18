@@ -257,3 +257,31 @@ func TestResetStartsNewGame(t *testing.T) {
 		t.Fatalf("IDs beginnen wieder bei 1: %s %s", s.Objects[0].ID, s.Objects[1].ID)
 	}
 }
+
+// Ein Zufallsschauer, den die Sensoren schon melden, darf nach dem Wechsel in den Story-Modus
+// nicht hängen bleiben: Sonst ließe sich kein geplanter Schauer mehr ansetzen.
+func TestStoryModeCallsOffAnnouncedShower(t *testing.T) {
+	cfg := DefaultConfig(1)
+	w, err := New(cfg, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 100000 {
+		if w.Sim().Warning != nil {
+			break
+		}
+		w.Advance(10)
+	}
+	if w.Sim().Warning == nil {
+		t.Fatal("Im Zufallsmodus kommt irgendwann eine Warnung")
+	}
+	if err := w.SetHazards(HazardsStory); err != nil {
+		t.Fatal(err)
+	}
+	if w.Sim().Warning != nil {
+		t.Fatal("Nach dem Wechsel ist die Warnung weg")
+	}
+	if err := w.ScheduleShower(60, 60, []ScriptedHit{{After: 1, Damage: 1, Target: "mod-1"}}); err != nil {
+		t.Fatalf("Geplanter Schauer muss gehen: %v", err)
+	}
+}

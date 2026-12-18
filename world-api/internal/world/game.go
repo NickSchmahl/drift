@@ -60,6 +60,9 @@ func (w *World) SetHazards(mode HazardMode) error {
 	if mode == HazardsRandom && w.p.Scripted == nil && !w.p.Warned {
 		w.restartRandomShowers()
 	}
+	if mode == HazardsStory && w.p.Scripted == nil && w.p.Warned {
+		w.callOffShower()
+	}
 	w.pending.State = true
 	w.saveMeta()
 	return nil
@@ -82,4 +85,15 @@ func (w *World) ScheduleShower(lead, duration float64, hits []ScriptedHit) error
 	w.pending.State = true
 	w.saveMeta()
 	return nil
+}
+
+// callOffShower ends a seeded shower the sensors already reported, because by day the story now
+// decides which showers come. Otherwise it would block the showers the story plans.
+func (w *World) callOffShower() {
+	if w.p.Started {
+		w.log(LogShower, "Meteoritenschauer vorbei.", map[string]any{"phase": "end", "index": w.shower.Index, "scripted": false})
+	} else {
+		w.log(LogWarning, "Sensoren: Der gemeldete Schauer zieht vorbei.", map[string]any{"cancelled": true})
+	}
+	w.p.HitIndex, w.p.Warned, w.p.Started = 0, false, false
 }

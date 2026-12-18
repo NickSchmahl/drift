@@ -1,4 +1,4 @@
-"""Kapitel 1 ohne Godot durchspielen: echte Konsole (TCP wie das Spiel) und echte Welt-API.
+"""Kapitel 1 und 2 ohne Godot durchspielen: echte Konsole (TCP wie das Spiel) und echte Welt-API.
 
 Prüft das Zusammenspiel von Story, Shell, tofu, git und MIRAs Abgleich-Schleife.
 ACHTUNG: startet ein neues Spiel. Der alte Stand von ~/station landet in ~/archiv.
@@ -28,6 +28,36 @@ PANEL_TF = """resource "station_solar_array" "east" {
   name     = "east"
   module   = "mod-1"
   capacity = 50
+}
+"""
+
+
+HABITAT_TF = """resource "station_module" "habitat" {
+  name = "habitat"
+  kind = "habitat"
+}
+"""
+
+LAB_TF = """resource "station_module" "lab" {
+  name   = "lab"
+  kind   = "lab"
+  parent = station_module.habitat.id
+  port   = "east"
+}
+"""
+
+LAB_PANELS_TF = """resource "station_solar_array" "lab" {
+  count    = 4
+  name     = "lab-${count.index}"
+  module   = station_module.lab.id
+  capacity = 15
+}
+"""
+
+LAB_SHIELD_TF = """resource "station_shield" "lab" {
+  name     = "lab"
+  module   = station_module.lab.id
+  strength = 80
 }
 """
 
@@ -126,6 +156,52 @@ def main():
     results.append(check("tofu import übernimmt das Panel", "Import successful" in out, out.strip()))
     results.append(wait_for("Kapitel abgeschlossen", lambda: api("GET", "/v1/story")["complete"]))
     results.append(check("Freies Spiel: Schauer jederzeit", api("GET", "/v1/sim")["hazards"] == "random"))
+    results.append(check("Kapitel 2 wird angeboten", api("GET", "/v1/story").get("next") == "Kapitel 2 · Das Labor"))
+
+    # --- Kapitel 2: Das Labor ---
+    api("POST", "/v1/sim", {"speed": 30})
+    con.run("git add panel.tf && git commit -q -m 'Panel übernommen' && git log --oneline | head -1")
+    api("POST", "/v1/story/signal", {"name": "next_chapter"})
+    results.append(wait_step("import_habitat"))
+    results.append(check("Kapitel 2: tagsüber nur geplante Schauer", api("GET", "/v1/sim")["hazards"] == "story"))
+    write_file(con, "habitat.tf", HABITAT_TF)
+    out = con.run("tofu import -no-color station_module.habitat mod-1 | grep -m1 'Import successful'", timeout=60)
+    results.append(check("tofu import übernimmt das Habitat", "Import successful" in out, out.strip()))
+    out = con.run("tofu plan -no-color | tail -3", timeout=60)
+    results.append(check("nach dem Import keine Änderung", "No changes" in out, out.strip()[-120:]))
+    results.append(wait_step("dock_lab"))
+
+    write_file(con, "labor.tf", LAB_TF)
+    out = con.run("tofu apply -auto-approve -no-color | tail -1", timeout=60)
+    results.append(check("Labor per Referenz angedockt", "1 added" in out, out.strip()))
+    results.append(wait_step("lab_panels"))
+
+    con.run("cat >> labor.tf <<'EOF'\n%sEOF\necho ok" % LAB_SHIELD_TF, timeout=10)
+    out = con.run("tofu apply -auto-approve -no-color 2>&1 | grep -m1 -i 'energie'", timeout=60)
+    results.append(check("Schild ohne Panels: Energie reicht nicht", "Energie" in out, out.strip()[:100]))
+    con.run("head -n 6 labor.tf > labor.tmp && mv labor.tmp labor.tf && echo ok")
+    write_file(con, "panels.tf", LAB_PANELS_TF)
+    out = con.run("tofu apply -auto-approve -no-color | tail -1", timeout=60)
+    results.append(check("count baut vier Panels", "4 added" in out, out.strip()))
+    results.append(wait_step("lab_shield"))
+    con.run("cat >> labor.tf <<'EOF'\n%sEOF\necho ok" % LAB_SHIELD_TF, timeout=10)
+    out = con.run("tofu apply -auto-approve -no-color | tail -1", timeout=60)
+    results.append(check("Schild am Labor", "1 added" in out, out.strip()))
+    results.append(wait_step("commit_lab"))
+
+    con.run("git add . && git commit -q -m 'Labor mit Panels und Schild' && git log --oneline | head -1")
+    results.append(wait_step("state_list"))
+    out = con.run("tofu state list")
+    results.append(check("state list zeigt die Panels als Liste", "station_solar_array.lab[3]" in out, out.replace("\n", " ")[:160]))
+    results.append(wait_step("lab_shower"))
+
+    api("POST", "/v1/sim", {"speed": 600})
+    results.append(wait_for("Kapitel 2 abgeschlossen", lambda: api("GET", "/v1/story")["complete"], timeout=180))
+    objects = api("GET", "/v1/station")["objects"]
+    shields = [o for o in objects if o["kind"] == "shield"]
+    results.append(check("nach dem Schauer stehen beide Schilde", len(shields) == 2, str([o["name"] for o in shields])))
+    out = con.run("mira log | grep -c 'Apply complete'")
+    results.append(check("MIRA hat im Schauer angewendet", int(out.strip() or 0) > 1, out.strip()))
 
     api("POST", "/v1/sim", {"speed": 30})
     failed = results.count(False)

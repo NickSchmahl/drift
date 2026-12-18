@@ -42,10 +42,15 @@ type State struct {
 	Complete  bool      `json:"complete"`
 	// Recap is what the chapter taught, for the client's closing card. Only once complete.
 	Recap []string `json:"recap,omitempty"`
+	// Next is the title of the next chapter, once this one is complete and if there is one.
+	// The client starts it with the signal next_chapter.
+	Next string `json:"next,omitempty"`
 }
 
 // progress is the persisted part of the story.
 type progress struct {
+	// Chapter indexes chapters; old saves without it are in chapter one.
+	Chapter   int             `json:"chapter"`
 	Step      int             `json:"step"`
 	Messages  []Message       `json:"messages"`
 	HintLevel int             `json:"hint_level"`
@@ -56,8 +61,10 @@ type progress struct {
 	// LastFailed is set while the last tofu command failed.
 	LastFailed bool `json:"last_failed,omitempty"`
 	// Morning is the data of the last morning report.
-	Morning  map[string]any `json:"morning,omitempty"`
-	Complete bool           `json:"complete"`
+	Morning map[string]any `json:"morning,omitempty"`
+	// Mark is a number a chapter remembers at its start, e.g. how many commits the logbook had.
+	Mark     int  `json:"mark,omitempty"`
+	Complete bool `json:"complete"`
 }
 
 func newProgress() progress {
@@ -67,9 +74,9 @@ func newProgress() progress {
 // Engine runs one chapter. All changes happen on its own goroutine, fed by a queue: the world calls
 // back while it holds no lock, and the story may call into the world without deadlocking.
 type Engine struct {
-	world   *world.World
-	store   Store
-	chapter chapter
+	world    *world.World
+	store    Store
+	chapters []chapter
 
 	qmu   sync.Mutex
 	queue []job
@@ -84,7 +91,7 @@ type Engine struct {
 
 // New creates the engine. saved is the stored progress, or nil for a new game.
 func New(w *world.World, store Store, saved []byte) (*Engine, error) {
-	e := &Engine{world: w, store: store, chapter: chapterOne(), wake: make(chan struct{}, 1)}
+	e := &Engine{world: w, store: store, chapters: campaign(), wake: make(chan struct{}, 1)}
 	fresh := saved == nil
 	if fresh {
 		e.p = newProgress()
@@ -94,7 +101,8 @@ func New(w *world.World, store Store, saved []byte) (*Engine, error) {
 	if e.p.Seen == nil || e.p.Ever == nil {
 		e.p.Seen, e.p.Ever = map[string]bool{}, map[string]bool{}
 	}
-	e.p.Step = min(e.p.Step, len(e.chapter.steps)-1)
+	e.p.Chapter = min(max(e.p.Chapter, 0), len(e.chapters)-1)
+	e.p.Step = min(e.p.Step, len(e.chapter().steps)-1)
 	if fresh {
 		e.enter()
 	}
@@ -170,7 +178,12 @@ func (e *Engine) Sync() { e.call(func() {}) }
 // --- inputs ---
 
 // Signal records a fact only the client knows, e.g. that the device was opened.
+// The signal next_chapter starts the next chapter once the current one is complete.
 func (e *Engine) Signal(name string) error {
+	if name == signalNextChapter {
+		e.enqueue(e.nextChapter)
+		return nil
+	}
 	if !clientSignals[name] {
 		return &world.Error{Code: "invalid", Status: 400, Summary: "Unbekanntes Signal", Detail: name, Field: "name"}
 	}
@@ -267,6 +280,18 @@ func (e *Engine) onWorld(u world.Update) {
 	}
 }
 
+// nextChapter starts the next chapter, if the current one is complete and there is a next one.
+func (e *Engine) nextChapter() {
+	if !e.p.Complete || e.p.Chapter >= len(e.chapters)-1 {
+		return
+	}
+	e.p.Chapter++
+	e.p.Step = 0
+	e.p.Complete = false
+	e.p.Mark = 0
+	e.enter()
+}
+
 func (e *Engine) learn(fact string) {
 	e.p.Seen[fact] = true
 	e.p.Ever[fact] = true
@@ -278,9 +303,9 @@ func (e *Engine) advance() {
 		if !e.current().done(e.context()) {
 			return
 		}
-		if e.p.Step == len(e.chapter.steps)-1 {
+		if e.p.Step == len(e.chapter().steps)-1 {
 			e.p.Complete = true
-			e.chapter.complete(e.context())
+			e.chapter().complete(e.context())
 			return
 		}
 		e.p.Step++
@@ -298,7 +323,9 @@ func (e *Engine) enter() {
 	}
 }
 
-func (e *Engine) current() *step { return &e.chapter.steps[e.p.Step] }
+func (e *Engine) chapter() *chapter { return &e.chapters[e.p.Chapter] }
+
+func (e *Engine) current() *step { return &e.chapter().steps[e.p.Step] }
 
 func (e *Engine) context() *ctx { return &ctx{e: e, snap: e.world.Snapshot()} }
 
@@ -327,20 +354,24 @@ func (e *Engine) save() {
 
 func (e *Engine) publish() {
 	s := e.current()
+	ch := e.chapter()
 	st := State{
-		Chapter:   e.chapter.title,
+		Chapter:   ch.title,
 		Step:      s.id,
 		Index:     e.p.Step + 1,
-		Total:     len(e.chapter.steps),
+		Total:     len(ch.steps),
 		Objective: s.objective,
 		Messages:  append([]Message(nil), e.p.Messages...),
 		HintsLeft: len(s.hints) - e.p.HintLevel,
 		Complete:  e.p.Complete,
 	}
 	if st.Complete {
-		st.Objective = e.chapter.freePlay
+		st.Objective = ch.freePlay
 		st.HintsLeft = 0
-		st.Recap = e.chapter.recap
+		st.Recap = ch.recap
+		if e.p.Chapter+1 < len(e.chapters) {
+			st.Next = e.chapters[e.p.Chapter+1].title
+		}
 	}
 	e.smu.Lock()
 	changed := !sameState(e.state, st)
@@ -358,5 +389,5 @@ func (e *Engine) publish() {
 func sameState(a, b State) bool {
 	return a.Chapter == b.Chapter && a.Step == b.Step && a.Index == b.Index && a.Total == b.Total &&
 		a.Objective == b.Objective && a.HintsLeft == b.HintsLeft && a.Complete == b.Complete &&
-		len(a.Messages) == len(b.Messages)
+		a.Next == b.Next && len(a.Messages) == len(b.Messages)
 }
