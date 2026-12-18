@@ -40,14 +40,13 @@ theme_override_constants/separation = 10
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.165, 0.561, 0.69, 1)
-theme_override_font_sizes/font_size = 44
+theme_override_font_sizes/font_size = 33
 text = "Z"
 horizontal_alignment = 1
 
 [node name="Clock" type="Label" parent="Center/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 
 [node name="Status" type="Label" parent="Center/VBox"]

@@ -16,6 +16,9 @@ game/.godot/
 game/addons/godot_xterm/
 # Import-Dateien der erzeugten Sprites legt Godot lokal an
 game/assets/**/*.import
+# Ausnahme: die Pixel-Schrift. Thema und Szenen verweisen per UID auf sie, und die Einstellung
+# „nur ganzzahlig skalieren“ steht in der Import-Datei.
+!game/assets/font/drift_pixel.fnt.import
 *.translation
 
 # Welt-API Zustand

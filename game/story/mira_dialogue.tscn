@@ -17,7 +17,6 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.373, 0.89, 1, 1)
-theme_override_font_sizes/font_size = 13
 text = "MIRA"
 
 [node name="History" type="RichTextLabel" parent="VBox"]
@@ -26,7 +25,6 @@ visible = false
 modulate = Color(1, 1, 1, 0.5)
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/normal_font_size = 14
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
@@ -46,6 +44,5 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.353, 0.392, 0.533, 1)
-theme_override_font_sizes/font_size = 12
 text = "Klick: weiter"
 horizontal_alignment = 2

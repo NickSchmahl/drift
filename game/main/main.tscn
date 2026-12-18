@@ -1,9 +1,8 @@
-[gd_scene load_steps=15 format=3 uid="uid://1565qyxkbrh6"]
+[gd_scene load_steps=14 format=3 uid="uid://1565qyxkbrh6"]
 
 [ext_resource type="Script" uid="uid://dsta0h8wkhwre" path="res://main/main.gd" id="0_main"]
 [ext_resource type="PackedScene" uid="uid://64rm7ogqrlow" path="res://station/station_panel.tscn" id="1_station"]
 [ext_resource type="PackedScene" uid="uid://cddvtlqwqiurx" path="res://device/device.tscn" id="2_device"]
-[ext_resource type="Theme" uid="uid://5fs55www3xix" path="res://ui/theme.tres" id="3_theme"]
 [ext_resource type="PackedScene" uid="uid://c66osg64gdikl" path="res://ui/sleep_overlay.tscn" id="4_sleep"]
 [ext_resource type="Script" uid="uid://4si53k1advcc" path="res://station/world_api.gd" id="5_api"]
 [ext_resource type="Script" uid="uid://cusie47atn6fq" path="res://station/interactions.gd" id="6_interactions"]
@@ -21,7 +20,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("3_theme")
 script = ExtResource("0_main")
 
 [node name="Background" type="ColorRect" parent="."]
@@ -59,8 +57,6 @@ anchor_right = 1.0
 offset_top = 96.0
 offset_bottom = 136.0
 grow_horizontal = 2
-theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
-theme_override_constants/outline_size = 6
 horizontal_alignment = 1
 script = ExtResource("7_banner")
 

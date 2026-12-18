@@ -7,7 +7,8 @@ enum Kind { NOTICE, MILESTONE }
 
 const SHOW_TIME := {Kind.NOTICE: 2.5, Kind.MILESTONE: 6.0}
 const COLORS := {Kind.NOTICE: Color("d6deea"), Kind.MILESTONE: Color("ffd36e")}
-const SIZES := {Kind.NOTICE: 18, Kind.MILESTONE: 26}
+## Vielfache der Grundgröße der Pixel-Schrift (11), damit sie scharf bleibt.
+const SIZES := {Kind.NOTICE: 22, Kind.MILESTONE: 33}
 const FADE := 0.35
 
 var _queue: Array = []

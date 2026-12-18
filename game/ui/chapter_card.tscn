@@ -40,7 +40,6 @@ theme_override_constants/separation = 14
 [node name="Done" type="Label" parent="Center/Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.827, 0.431, 1)
-theme_override_font_sizes/font_size = 14
 text = "KAPITEL GESCHAFFT"
 horizontal_alignment = 1
 
@@ -48,13 +47,12 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.373, 0.89, 1, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 33
 horizontal_alignment = 1
 
 [node name="Learned" type="Label" parent="Center/Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.561, 0.627, 0.741, 1)
-theme_override_font_sizes/font_size = 13
 text = "Was du jetzt weißt"
 
 [node name="Recap" type="RichTextLabel" parent="Center/Panel/VBox"]

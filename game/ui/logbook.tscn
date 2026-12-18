@@ -43,7 +43,6 @@ theme_override_constants/separation = 10
 [node name="Title" type="Label" parent="Margin/Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.373, 0.89, 1, 1)
-theme_override_font_sizes/font_size = 18
 text = "LOGBUCH  ·  DRIFT-7"
 
 [node name="Text" type="RichTextLabel" parent="Margin/Panel/VBox"]
@@ -59,4 +58,3 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.561, 0.627, 0.741, 1)
-theme_override_font_sizes/font_size = 13

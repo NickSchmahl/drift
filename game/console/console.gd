@@ -9,7 +9,8 @@ extends Control
 signal session_ended
 
 const FONT_SIZE := 16
-const LABEL_SIZE := 16
+## Beschriftung in der Pixel-Schrift: doppelte Grundgröße (siehe tools/pixelart/make_font.py).
+const LABEL_SIZE := 22
 const MARGINS := {"left": 16, "top": 12, "right": 16, "bottom": 16}
 
 @export var host := "127.0.0.1"

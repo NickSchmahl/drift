@@ -83,7 +83,7 @@ z_index = 10
 [node name="Camera" type="Camera2D" parent="ViewContainer/Viewport/View"]
 
 [node name="Hud" type="MarginContainer" parent="."]
-texture_filter = 2
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -110,15 +110,11 @@ theme_override_constants/separation = 24
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.373, 0.89, 1, 1)
-theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
-theme_override_constants/outline_size = 4
 text = "T+ --:--"
 
 [node name="Energy" type="Label" parent="Hud/VBox/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
-theme_override_constants/outline_size = 4
 text = "Energie – / –"
 
 [node name="Hint" type="Label" parent="Hud/VBox/Top"]
@@ -126,8 +122,6 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.561, 0.627, 0.741, 1)
-theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
-theme_override_constants/outline_size = 4
 horizontal_alignment = 2
 clip_text = true
 text_overrun_behavior = 3
@@ -136,8 +130,6 @@ text = "Gerät: F1"
 [node name="Link" type="Label" parent="Hud/VBox/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
-theme_override_constants/outline_size = 4
 horizontal_alignment = 2
 text = "…"
 
@@ -146,9 +138,6 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 18
 
 [node name="Objective" parent="Hud/VBox" instance=ExtResource("4_objective")]
 unique_name_in_owner = true
@@ -167,9 +156,6 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/normal_font_size = 14
 bbcode_enabled = true
 fit_content = true
 scroll_active = false

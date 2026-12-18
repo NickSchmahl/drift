@@ -1,4 +1,6 @@
-[gd_resource type="Theme" load_steps=10 format=3 uid="uid://5fs55www3xix"]
+[gd_resource type="Theme" load_steps=11 format=3 uid="uid://5fs55www3xix"]
+
+[ext_resource type="FontFile" uid="uid://bjd307xicjjv1" path="res://assets/font/drift_pixel.fnt" id="1_font"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 16.0
@@ -81,7 +83,8 @@ border_color = Color(1, 0.827, 0.431, 1)
 [sub_resource type="StyleBoxEmpty" id="none"]
 
 [resource]
-default_font_size = 16
+default_font = ExtResource("1_font")
+default_font_size = 22
 Button/colors/font_color = Color(0.839, 0.871, 0.918, 1)
 Button/colors/font_disabled_color = Color(0.353, 0.392, 0.533, 1)
 Button/colors/font_focus_color = Color(0.373, 0.89, 1, 1)
@@ -95,10 +98,17 @@ Button/styles/pressed = SubResource("button_pressed")
 HintPanel/base_type = &"PanelContainer"
 HintPanel/styles/panel = SubResource("hint")
 Label/colors/font_color = Color(0.839, 0.871, 0.918, 1)
+Label/colors/font_shadow_color = Color(0.043, 0.055, 0.102, 1)
+Label/constants/shadow_offset_x = 2
+Label/constants/shadow_offset_y = 2
 MiraPanel/base_type = &"PanelContainer"
 MiraPanel/styles/panel = SubResource("mira")
 PanelContainer/styles/panel = SubResource("panel")
 ProgressBar/styles/background = SubResource("bar_bg")
 ProgressBar/styles/fill = SubResource("bar_fill")
 RichTextLabel/colors/default_color = Color(0.839, 0.871, 0.918, 1)
+RichTextLabel/colors/font_shadow_color = Color(0.043, 0.055, 0.102, 1)
+RichTextLabel/constants/line_separation = 2
+RichTextLabel/constants/shadow_offset_x = 2
+RichTextLabel/constants/shadow_offset_y = 2
 RichTextLabel/styles/focus = SubResource("none")

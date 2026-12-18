@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://bjd307xicjjv1"
+path="res://.godot/imported/drift_pixel.fnt-c5f21847bb09d89fb284371cc444538a.fontdata"
+
+[deps]
+
+source_file="res://assets/font/drift_pixel.fnt"
+dest_files=["res://.godot/imported/drift_pixel.fnt-c5f21847bb09d89fb284371cc444538a.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=1

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3 uid="uid://db8irqiuty5st"]
+[gd_scene load_steps=3 format=3 uid="uid://db8irqiuty5st"]
 
 [ext_resource type="Script" uid="uid://cikvva1rqxm6a" path="res://console/console.gd" id="1_console"]
+[ext_resource type="FontVariation" uid="uid://vmgmcu8gc6nt" path="res://addons/godot_xterm/themes/fonts/regular.tres" id="2_mono"]
 
 [node name="Console" type="Control"]
 layout_mode = 3
@@ -38,6 +39,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Header" type="HBoxContainer" parent="Margin/VBox"]
+texture_filter = 1
 layout_mode = 2
 
 [node name="Title" type="Label" parent="Margin/VBox/Header"]
@@ -59,4 +61,8 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/background_color = Color(0.043, 0.055, 0.102, 1)
 theme_override_colors/foreground_color = Color(0.839, 0.871, 0.918, 1)
+theme_override_fonts/normal_font = ExtResource("2_mono")
+theme_override_fonts/bold_font = ExtResource("2_mono")
+theme_override_fonts/italics_font = ExtResource("2_mono")
+theme_override_fonts/bold_italics_font = ExtResource("2_mono")
 theme_override_font_sizes/font_size = 16
