@@ -1,8 +1,9 @@
 class_name Banner
 extends Label
-## Kurze Einblendung oben in der Mitte: Meilensteine groß, Meldungen klein, in einem Kasten.
-## Mehrere Einblendungen warten hintereinander. Steht das Gerät an der Seite, rückt die
-## Einblendung in die Mitte des freien Teils (set_cover, wie bei der Stationsansicht).
+## Kurze Einblendung oben: Meilensteine groß, Meldungen klein, in einem Kasten.
+## Mehrere Einblendungen warten hintereinander. Sie steht rechts neben der Aufgabenbox (set_avoid)
+## im freien Teil des Bildschirms (set_cover, wie bei der Stationsansicht). Reicht der Platz
+## daneben nicht, rückt sie unter die Box.
 
 enum Kind { NOTICE, MILESTONE, ACHIEVEMENT, ANTI }
 
@@ -16,10 +17,13 @@ const COLORS := {
 ## Vielfache der Grundgröße der Pixel-Schrift (11), damit sie scharf bleibt.
 const SIZES := {Kind.NOTICE: 22, Kind.MILESTONE: 33, Kind.ACHIEVEMENT: 33, Kind.ANTI: 33}
 const FADE := 0.35
+const TOP := 48.0  ## ohne Aufgabenbox: Abstand von oben
+const GAP := 12.0
 
 var _queue: Array = []
 var _busy := false
 var _cover := Rect2()
+var _avoid: Control
 var _box := StyleBoxFlat.new()
 
 
@@ -42,13 +46,28 @@ func set_cover(cover: Rect2) -> void:
 	_place()
 
 
+## Die Box, die frei bleiben soll (die Aufgabe oben links).
+func set_avoid(control: Control) -> void:
+	_avoid = control
+	control.resized.connect(_place)
+	control.visibility_changed.connect(_place)
+
+
 func _place() -> void:
 	reset_size()
 	var width := get_viewport_rect().size.x
 	var free := _cover.position.x if _cover.has_area() else width
 	if free < width * 0.25:
 		free = width
-	position.x = roundf((free - size.x) / 2.0)
+	position = Vector2(roundf((free - size.x) / 2.0), TOP)
+	if _avoid == null or not _avoid.is_visible_in_tree():
+		return
+	var box := _avoid.get_global_rect()
+	var right := box.end.x + GAP
+	if free - right >= size.x + GAP:
+		position = Vector2(roundf(right + (free - right - size.x) / 2.0), box.position.y)
+	else:
+		position.y = roundf(box.end.y + GAP)
 
 
 func show_text(text: String, kind := Kind.NOTICE) -> void:

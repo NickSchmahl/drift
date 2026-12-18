@@ -52,7 +52,7 @@ mouse_filter = 2
 [node name="Banner" type="Label" parent="Ui"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_top = 200.0
+offset_top = 48.0
 horizontal_alignment = 1
 script = ExtResource("7_banner")
 

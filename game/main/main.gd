@@ -42,6 +42,7 @@ func _ready() -> void:
 
 	device.cover_changed.connect(station.set_cover)
 	device.cover_changed.connect(banner.set_cover)
+	banner.set_avoid(station.objective)
 	device.toggled.connect(_on_device_toggled)
 
 	interactions.view = station.view
