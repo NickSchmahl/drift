@@ -45,6 +45,7 @@ const CORRIDOR_HALF := 1.5
 const BUNK_REACH := -3.5
 ## Vom Fußpunkt der Figur bis knapp über den Kopf (Weltpixel).
 const HEAD_OFFSET := Vector2(0, -20)
+const REPAIR_COLOR := Color("5cdc78")
 
 ## Verschiebt die Bildmitte, etwa wenn das Handgerät einen Teil verdeckt (Weltpixel).
 var focus_offset := Vector2.ZERO
@@ -465,9 +466,21 @@ func at_bunk() -> bool:
 
 
 func on_log(entry: Dictionary) -> void:
-	if entry.get("type") != "hit":
-		return
-	var data: Dictionary = entry.get("data", {})
+	match entry.get("type"):
+		"hit":
+			_on_hit(entry.get("data", {}))
+		"repaired":
+			_on_repaired(entry.get("data", {}))
+
+
+## Von Hand geflickt: grüne Funken am Teil, damit man sieht, dass das Halten etwas bewirkt.
+func _on_repaired(data: Dictionary) -> void:
+	var node: Node2D = _nodes.get(str(data.get("id", "")))
+	if node != null:
+		_sparks(node.position + Vector2(0, -8), 16, "spark", REPAIR_COLOR)
+
+
+func _on_hit(data: Dictionary) -> void:
 	var target: String = data.get("target", "")
 	var struck: String = data.get("struck", "")
 	var destroyed: bool = data.get("destroyed", false)
@@ -549,9 +562,10 @@ func _play_sheet(sprite_name: String, at: Vector2, frame_time: float) -> Sprite2
 	return s
 
 
-func _sparks(at: Vector2, count: int, tex: String) -> void:
+func _sparks(at: Vector2, count: int, tex: String, tint := Color.WHITE) -> void:
 	var p := CPUParticles2D.new()
 	p.texture = StationSprites.texture(tex)
+	p.color = tint
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.amount = count
