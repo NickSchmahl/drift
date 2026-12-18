@@ -15,7 +15,9 @@ const LOG_COLORS := {
 	"destroyed": "e04848",
 }
 const MIN_SHRINK := 1
-const MAX_SHRINK := 4
+const MAX_SHRINK := 6
+## Ohne eigenes Zoomen: ein Zoomschritt je so viele Bildpunkte Fensterhöhe.
+const AUTO_ZOOM_HEIGHT := 240.0
 const PINCH_STEP := 0.25
 ## So weit (Bildschirmpixel) rückt die Station nach oben, damit unten Platz für MIRA bleibt.
 const VIEW_LIFT := 60.0
@@ -31,6 +33,10 @@ var _alert_level := 0
 var _pinch := 0.0
 ## Vom Handgerät verdeckte Fläche (leer, wenn weggesteckt).
 var _cover := Rect2()
+## Hat der Spieler selbst gezoomt, bleibt sein Zoom, auch wenn sich das Fenster ändert.
+var _zoomed_by_hand := false
+## Ob das Gerät an der Seite steht
+var _side := false
 
 @onready var link: WorldLink = $WorldLink
 @onready var container: SubViewportContainer = $ViewContainer
@@ -57,8 +63,8 @@ func _ready() -> void:
 	link.connection_changed.connect(_on_connection)
 	hint_label.text = "Gerät: %s" % Controls.label("device")
 	_on_connection(false)
-	resized.connect(_apply_cover)
-	_apply_cover.call_deferred()
+	resized.connect(_on_resized)
+	_on_resized.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -99,9 +105,18 @@ func _input(event: InputEvent) -> void:
 			return
 	if step != 0:
 		container.stretch_shrink = clampi(container.stretch_shrink + step, MIN_SHRINK, MAX_SHRINK)
+		_zoomed_by_hand = true
 		_apply_cover()
 	if step != 0 or pinch != null:
 		get_viewport().set_input_as_handled()
+
+
+func _on_resized() -> void:
+	if not _zoomed_by_hand:
+		container.stretch_shrink = clampi(
+			roundi(size.y / AUTO_ZOOM_HEIGHT), MIN_SHRINK + 1, MAX_SHRINK
+		)
+	_apply_cover()
 
 
 ## Das Handgerät meldet, welche Fläche es verdeckt. Steht es an der Seite, rückt die Station
@@ -122,10 +137,15 @@ func _apply_cover() -> void:
 	objective.fit_to(inner)
 	dialogue.fit_to(inner)
 	# Bei offenem Gerät ist kein Platz für die Bedienhilfe, und sie wird auch nicht gebraucht.
-	hint_label.visible = hidden == 0.0
+	# Die Verbindung zeigt dann das Gerät selbst; nur eine Störung bleibt oben stehen.
+	# Was trotzdem zu breit ist, ragt nach rechts unter das Gerät (Hud wächst nur nach rechts).
+	_side = hidden > 0.0
+	hint_label.visible = not _side
+	link_label.visible = not (_side and link.connected)
 
 
 func _on_connection(connected: bool) -> void:
+	link_label.visible = not (_side and connected)
 	if connected:
 		link_label.text = "Welt-API verbunden"
 		link_label.modulate = Color("5cdc78")
@@ -182,6 +202,8 @@ func _on_log(entry: Dictionary) -> void:
 
 
 func _set_alert(text: String, level: int) -> void:
+	if level > _alert_level:
+		Sfx.play("alarm" if level > 1 else "warning", -4.0)
 	alert_label.text = text
 	alert_label.visible = level > 0
 	alert_label.modulate = Color("e04848") if level > 1 else Color("ffd36e")

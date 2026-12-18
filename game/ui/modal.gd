@@ -15,6 +15,8 @@ func _ready() -> void:
 
 
 func open() -> void:
+	if not visible:
+		Sfx.play("ui_open", -8.0)
 	show()
 	_on_open()
 	opened.emit()
@@ -24,6 +26,7 @@ func close() -> void:
 	if not visible:
 		return
 	hide()
+	Sfx.play("ui_close", -8.0)
 	closed.emit()
 
 

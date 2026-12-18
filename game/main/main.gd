@@ -41,6 +41,7 @@ func _ready() -> void:
 	link.connection_changed.connect(_on_connection)
 
 	device.cover_changed.connect(station.set_cover)
+	device.cover_changed.connect(banner.set_cover)
 	device.toggled.connect(_on_device_toggled)
 
 	interactions.view = station.view
@@ -50,6 +51,7 @@ func _ready() -> void:
 	interactions.build_requested.connect(_open_build_menu)
 	interactions.notice.connect(banner.show_text)
 	station.dialogue.milestone.connect(banner.show_text.bind(Banner.Kind.MILESTONE))
+	station.dialogue.milestone.connect(func(_text: String) -> void: Sfx.play("milestone", -2.0))
 
 	build_menu.api = api
 	logbook.api = api
@@ -60,6 +62,8 @@ func _ready() -> void:
 	menu.opened.connect(_set_paused.bind(true))
 	menu.closed.connect(_set_paused.bind(false))
 	menu.new_game_requested.connect(_new_game)
+	menu.next_chapter_requested.connect(_story_signal.bind("next_chapter"))
+	chapter_card.next_chapter_requested.connect(_story_signal.bind("next_chapter"))
 	menu.quit_requested.connect(_quit)
 	logbook.opened.connect(_story_signal.bind("logbook_opened"))
 
@@ -81,6 +85,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		logbook.open()
 	elif event.is_action_pressed("hint"):
 		_request_hint()
+	elif event.is_action_pressed("mute"):
+		Sfx.toggle()
+		banner.show_text("Ton an" if Sfx.enabled else "Ton aus")
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -103,12 +110,38 @@ func _on_story(state: Dictionary) -> void:
 	var finished: bool = (
 		not _story.is_empty() and not _story.get("complete", false) and state.get("complete", false)
 	)
+	var begins: bool = (
+		_story.get("complete", false)
+		and not state.get("complete", false)
+		and _story.get("chapter") != state.get("chapter")
+		and int(state.get("index", 0)) == 1
+	)
+	if not _story.is_empty():
+		_announce_achievements(_story.get("achievements", []), state.get("achievements", []))
 	_story = state
+	menu.set_achievements(state.get("achievements", []))
+	if begins:
+		banner.show_text(str(state.get("chapter", "")), Banner.Kind.MILESTONE)
+		Sfx.play("chapter")
 	if finished:
 		get_tree().create_timer(CARD_DELAY).timeout.connect(chapter_card.show_recap.bind(state))
 	station.objective.show_story(state)
 	station.dialogue.show_story(state)
 	_update_menu_status()
+
+
+## Neu freigeschaltete Erfolge als Banner (nicht beim ersten Stand nach dem Verbinden).
+func _announce_achievements(before: Array, now: Array) -> void:
+	var had := {}
+	for a: Dictionary in before:
+		if a.get("unlocked", false):
+			had[a.get("id")] = true
+	for a: Dictionary in now:
+		if a.get("unlocked", false) and not had.has(a.get("id")):
+			var anti: bool = a.get("anti", false)
+			var kind := Banner.Kind.ANTI if anti else Banner.Kind.ACHIEVEMENT
+			banner.show_text("Erfolg: " + str(a.get("title", "")), kind)
+			Sfx.play("explode" if anti else "milestone", -6.0)
 
 
 func _on_reset() -> void:
@@ -126,6 +159,7 @@ func _on_connection(connected: bool) -> void:
 func _update_menu_status() -> void:
 	if not station.link.connected:
 		return
+	menu.set_next_chapter(str(_story.get("next", "")))
 	if _story.is_empty():
 		menu.set_status("Welt-API verbunden.")
 	elif _story.get("complete", false):
@@ -203,6 +237,7 @@ func _quit() -> void:
 	if _quitting:
 		return
 	_quitting = true
+	Sfx.silence()
 	api.post("/v1/sim", {"paused": true}, func(_reply: WorldApi.Reply) -> void: get_tree().quit())
 	get_tree().create_timer(QUIT_TIMEOUT).timeout.connect(get_tree().quit)
 
@@ -211,6 +246,7 @@ func _quit() -> void:
 
 
 func _on_device_toggled(open: bool) -> void:
+	Sfx.play("device_open" if open else "device_close", -6.0)
 	if open:
 		_story_signal("device_opened")
 	_update_input()

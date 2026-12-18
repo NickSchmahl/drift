@@ -1,0 +1,52 @@
+# Kapitel 2 komplett, im Anschluss an chapter1.txt (die Welt muss Kapitel 1 abgeschlossen haben).
+# Im Menü „Weiter: Kapitel 2“, dann Habitat importieren, Labor andocken, Panels mit count,
+# Schild, commit, state list und der Schauer. Dauert etwa drei Minuten.
+wait 3
+shot 01-menue
+press Down
+press Enter
+wait 6
+shot 02-kapitel-zwei
+
+# Habitat übernehmen
+press F1
+wait 2
+type cat > habitat.tf <<'EOF'\nresource "station_module" "habitat" {\n  name = "habitat"\n  kind = "habitat"\n}\nEOF\n
+type tofu import -no-color station_module.habitat mod-1 | tail -2\n
+wait 12
+shot 03-import-habitat
+
+# Labor per Referenz
+type cat > labor.tf <<'EOF'\nresource "station_module" "lab" {\n  name   = "lab"\n  kind   = "lab"\n  parent = station_module.habitat.id\n  port   = "east"\n}\nEOF\n
+type tofu apply -auto-approve -no-color | tail -1\n
+wait 10
+shot 04-labor
+
+# Vier Panels mit count
+type cat > panels.tf <<'EOF'\nresource "station_solar_array" "lab" {\n  count    = 4\n  name     = "lab-${count.index}"\n  module   = station_module.lab.id\n  capacity = 15\n}\nEOF\n
+type tofu apply -auto-approve -no-color | tail -1\n
+wait 10
+shot 05-panels
+
+# Schild am Labor, ins Logbuch, State ansehen
+type cat >> labor.tf <<'EOF'\n\nresource "station_shield" "lab" {\n  name     = "lab"\n  module   = station_module.lab.id\n  strength = 80\n}\nEOF\n
+type tofu apply -auto-approve -no-color | tail -1\n
+wait 10
+type git add . && git commit -q -m "Labor" && git log --oneline | head -3\n
+wait 4
+type tofu state list\n
+wait 4
+shot 06-state-list
+press F1
+wait 3
+shot 07-station
+
+# Der Schauer
+wait 20
+shot 08-schauer
+wait 12
+shot 09-schauer
+wait 25
+shot 10-nach-dem-schauer
+wait 8
+shot 11-kapitel-geschafft

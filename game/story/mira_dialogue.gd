@@ -13,6 +13,8 @@ signal milestone(text: String)
 
 const SAVE_PATH := "user://progress.cfg"
 const CHARS_PER_SECOND := 70.0
+## Alle so viele Zeichen ein leises Tippgeräusch
+const TYPE_SOUND_EVERY := 3
 ## Nach dem Tippen bleibt eine Zeile so lange stehen: Grundzeit plus Lesezeit je Zeichen.
 const READ_BASE := 2.0
 const READ_PER_CHAR := 0.04
@@ -55,7 +57,10 @@ func _process(delta: float) -> void:
 	if paused:
 		return
 	if _typing:
+		var before := text_label.visible_characters
 		text_label.visible_characters += maxi(1, int(CHARS_PER_SECOND * delta + 0.5))
+		if before / TYPE_SOUND_EVERY != text_label.visible_characters / TYPE_SOUND_EVERY:
+			Sfx.play("type", -14.0, 0.12)
 		if text_label.visible_characters >= text_label.get_total_character_count():
 			_finish_typing()
 		return
@@ -138,6 +143,8 @@ func _next() -> void:
 	var m: Dictionary = _queue.pop_front()
 	_mark_seen(int(m.get("id", 0)))
 	var hint: bool = m.get("kind") == "hint"
+	if hint:
+		Sfx.play("hint", -4.0)
 	theme_type_variation = &"HintPanel" if hint else &"MiraPanel"
 	speaker.text = str(m.get("from", "MIRA")).to_upper() + ("  ·  HINWEIS" if hint else "")
 	_current = StoryText.bbcode(str(m.get("text", "")))

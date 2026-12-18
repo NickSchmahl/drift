@@ -1,0 +1,27 @@
+# Menü durchklicken: Logo, Erfolge, Steuerung, Ton aus und an. Kurz, ohne neues Spiel.
+wait 3
+shot 01-menue
+press Down
+press Down
+press Down
+press Enter
+wait 1
+shot 02-erfolge
+press Enter
+wait 1
+press Down
+press Down
+press Down
+press Down
+press Enter
+wait 1
+shot 03-steuerung
+press Enter
+wait 1
+press Escape
+wait 2
+press m
+wait 1
+shot 04-ton-aus
+press m
+wait 1

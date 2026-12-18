@@ -40,6 +40,11 @@ func _run() -> void:
 		print("drive: ", line)
 		await _step(line)
 	print("drive: fertig")
+	# Ton aus und kurz warten, sonst meldet Godot das noch laufende Brummen als Leck.
+	var sfx := root.get_node_or_null("Sfx")
+	if sfx != null:
+		sfx.silence()
+		await create_timer(0.3).timeout
 	quit(0)
 
 

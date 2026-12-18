@@ -33,6 +33,7 @@ func show_sim(sim: Dictionary) -> void:
 	if now != sleeping:
 		sleeping = now
 		_fade(now)
+		Sfx.play("sleep" if now else "wake")
 	if not now:
 		return
 	var t := float(sim.get("station_time", 0.0))

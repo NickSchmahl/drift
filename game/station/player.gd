@@ -53,7 +53,10 @@ func _process(delta: float) -> void:
 		_facing_front = screen_dir.y > 0.0
 	if screen_dir.x != 0.0:
 		_flip = screen_dir.x > 0.0
+	var was := int(_step)
 	_step += delta * STEP_FPS
+	if int(_step) != was and int(_step) % 2 == 1:
+		Sfx.play("step", -10.0, 0.15)
 	var base := 0 if _facing_front else BACK
 	sprite.frame = base + WALK[int(_step) % WALK.size()]
 	sprite.flip_h = _flip

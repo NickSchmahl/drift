@@ -37,6 +37,15 @@ layout_mode = 2
 layout_mode = 2
 theme_override_constants/separation = 14
 
+[node name="Logo" type="TextureRect" parent="Center/Panel/VBox"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(396, 108)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
 [node name="Title" type="Label" parent="Center/Panel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -46,6 +55,7 @@ text = "DRIFT"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="Center/Panel/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.561, 0.627, 0.741, 1)
 text = "Station Drift-7  ·  Nur was als Code steht, kommt zurück."
@@ -61,10 +71,27 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Spiel starten"
 
+[node name="NextChapter" type="Button" parent="Center/Panel/VBox/MainPage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.827, 0.431, 1)
+text = "Weiter mit Kapitel 2"
+
 [node name="NewGame" type="Button" parent="Center/Panel/VBox/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Neues Spiel"
+
+[node name="Sound" type="Button" parent="Center/Panel/VBox/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Ton: an"
+
+[node name="AchievementsButton" type="Button" parent="Center/Panel/VBox/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Erfolge"
 
 [node name="ControlsButton" type="Button" parent="Center/Panel/VBox/MainPage"]
 unique_name_in_owner = true
@@ -76,13 +103,13 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Beenden"
 
-[node name="ControlsPage" type="VBoxContainer" parent="Center/Panel/VBox"]
+[node name="InfoPage" type="VBoxContainer" parent="Center/Panel/VBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="ControlsText" type="RichTextLabel" parent="Center/Panel/VBox/ControlsPage"]
+[node name="InfoText" type="RichTextLabel" parent="Center/Panel/VBox/InfoPage"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(500, 0)
 layout_mode = 2
@@ -91,7 +118,7 @@ fit_content = true
 scroll_active = false
 autowrap_mode = 3
 
-[node name="Back" type="Button" parent="Center/Panel/VBox/ControlsPage"]
+[node name="Back" type="Button" parent="Center/Panel/VBox/InfoPage"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Zurück"

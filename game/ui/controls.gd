@@ -13,6 +13,7 @@ const ACTIONS := {
 	"hint": KEY_H,
 	"logbook": KEY_L,
 	"menu": KEY_ESCAPE,
+	"mute": KEY_M,
 }
 ## Platzhalter in Story-Texten -> Aktion im InputMap (die übrigen benennt label() selbst).
 const PLACEHOLDERS := {"use": "interact", "build": "build", "hint": "hint", "log": "logbook"}

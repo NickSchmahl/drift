@@ -21,12 +21,23 @@ const PORT_DIRS := {
 	"south": Vector2i(0, 1),
 	"west": Vector2i(-1, 0),
 }
+## Plätze für Solarpanels rund um ihr Modul, in dieser Reihenfolge. Ein Platz zu nah an einem
+## anderen Modul, einem Gang oder einem Panel wird übersprungen. Sind alle belegt, geht es mit
+## den ersten vier eine Etage höher weiter.
 const PANEL_SLOTS: Array[Vector2] = [
 	Vector2(19, -19),
 	Vector2(-19, 19),
 	Vector2(-19, -19),
 	Vector2(19, 19),
+	Vector2(25, 0),
+	Vector2(0, 25),
+	Vector2(0, -25),
+	Vector2(-25, 0),
 ]
+## Ein Panel bleibt außerhalb der Schildblase anderer Module (Bildraum, mit diesem Rand)
+## und außerhalb dieser Ellipse (Bildraum) um andere Panels.
+const PANEL_CLEAR_BUBBLE := Vector2(6, 4)
+const PANEL_CLEAR_PANEL := Vector2(40, 22)
 const PANEL_FLOOR := 12.0
 const SHIELD_CENTER_Z := 8.0
 const SHIELD_RADIUS := Vector2(42, 31)
@@ -46,6 +57,7 @@ const BUNK_REACH := -3.5
 ## Vom Fußpunkt der Figur bis knapp über den Kopf (Weltpixel).
 const HEAD_OFFSET := Vector2(0, -20)
 const REPAIR_COLOR := Color("5cdc78")
+const BUILD_COLOR := Color("5fe3ff")
 
 ## Verschiebt die Bildmitte, etwa wenn das Handgerät einen Teil verdeckt (Weltpixel).
 var focus_offset := Vector2.ZERO
@@ -191,7 +203,8 @@ func _layout(objects: Array) -> Dictionary:
 				"room": Rect2(mid - room_half, room_half * 2.0),
 			}
 
-	var panels_per_module := {}
+	var panel_spots: Array[Vector2] = []
+	var stacked := {}
 	var sorted := objects.duplicate()
 	sorted.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool: return a.created_at < b.created_at
@@ -202,13 +215,24 @@ func _layout(objects: Array) -> Dictionary:
 			continue
 		var base := Vector2(cell[module_id]) * GRID
 		if o.kind == "solar_array":
-			var i: int = panels_per_module.get(module_id, 0)
-			panels_per_module[module_id] = i + 1
-			var slot := PANEL_SLOTS[i % PANEL_SLOTS.size()]
-			var level := floori(i / float(PANEL_SLOTS.size()))
+			# Nur Module meiden, die vor dem Panel da waren: So springt ein Panel nicht weg,
+			# wenn später ein Modul andockt.
+			var centers: Array[Vector2] = []
+			for m: Dictionary in modules:
+				if m.created_at <= o.created_at:
+					centers.append(Vector2(cell[m.id]) * GRID)
+			var spot := _panel_spot(base, centers, panel_spots)
+			var z := 0.0
+			if spot.x == INF:
+				var i: int = stacked.get(module_id, 0)
+				stacked[module_id] = i + 1
+				spot = base + PANEL_SLOTS[i % 4]
+				z = (1 + floori(i / 4.0)) * PANEL_FLOOR
+			else:
+				panel_spots.append(spot)
 			placed[o.id] = {
 				"sprite": "solar_array",
-				"world": Vector3(base.x + slot.x, base.y + slot.y, level * PANEL_FLOOR),
+				"world": Vector3(spot.x, spot.y, z),
 				"object": o,
 			}
 		elif o.kind == "shield":
@@ -219,6 +243,30 @@ func _layout(objects: Array) -> Dictionary:
 				"bias": 1.0,
 			}
 	return placed
+
+
+## Der erste freie Platz für ein Panel am Modul bei base, oder (INF, INF), wenn keiner frei ist.
+func _panel_spot(base: Vector2, centers: Array[Vector2], taken: Array[Vector2]) -> Vector2:
+	for slot in PANEL_SLOTS:
+		var spot := base + slot
+		var free := true
+		for c in centers:
+			if c == base:
+				continue
+			var d := (
+				iso(Vector3(spot.x - c.x, spot.y - c.y, 0.0)) / (SHIELD_RADIUS + PANEL_CLEAR_BUBBLE)
+			)
+			if d.length_squared() < 1.0:
+				free = false
+		for p in taken:
+			if (
+				(iso(Vector3(spot.x - p.x, spot.y - p.y, 0.0)) / PANEL_CLEAR_PANEL).length_squared()
+				< 1.0
+			):
+				free = false
+		if free:
+			return spot
+	return Vector2(INF, INF)
 
 
 func _free_root_cell(used: Dictionary) -> Vector2i:
@@ -471,6 +519,8 @@ func on_log(entry: Dictionary) -> void:
 			_on_hit(entry.get("data", {}))
 		"repaired":
 			_on_repaired(entry.get("data", {}))
+		"created", "adopted":
+			_on_built(entry.get("data", {}))
 
 
 ## Von Hand geflickt: grüne Funken am Teil, damit man sieht, dass das Halten etwas bewirkt.
@@ -478,6 +528,19 @@ func _on_repaired(data: Dictionary) -> void:
 	var node: Node2D = _nodes.get(str(data.get("id", "")))
 	if node != null:
 		_sparks(node.position + Vector2(0, -8), 16, "spark", REPAIR_COLOR)
+	Sfx.play("repair", -4.0, 0.08)
+
+
+## Gebaut oder in Code übernommen: Klang und ein Schauer aus hellen Funken, sobald das Teil steht.
+func _on_built(data: Dictionary) -> void:
+	Sfx.play("build", -6.0, 0.05)
+	var id := str(data.get("id", ""))
+	get_tree().create_timer(0.15).timeout.connect(
+		func() -> void:
+			var node: Node2D = _nodes.get(id)
+			if node != null:
+				_sparks(node.position + Vector2(0, -10), 20, "spark", BUILD_COLOR)
+	)
 
 
 func _on_hit(data: Dictionary) -> void:
@@ -518,11 +581,13 @@ func _land(at: Vector2, on_shield: bool) -> void:
 		_play_sheet("shield_hit", at, 0.06)
 		_sparks(at, 6, "spark")
 		_shake = maxf(_shake, 0.6)
+		Sfx.play("shield_hit", -3.0, 0.1)
 	else:
 		_play_sheet("burst", at, 0.07)
 		_sparks(at, 14, "spark")
 		_sparks(at, 6, "ember")
 		_shake = maxf(_shake, 1.5)
+		Sfx.play("impact", 0.0, 0.1)
 
 
 func _explode(at: Vector2) -> void:
@@ -531,6 +596,7 @@ func _explode(at: Vector2) -> void:
 	_sparks(at, 30, "ember")
 	_sparks(at, 20, "spark")
 	_shake = 3.0
+	Sfx.play("explode")
 
 
 ## Treffer ins Leere und Hintergrundmeteoriten während eines Schauers: fliegen nur vorbei.

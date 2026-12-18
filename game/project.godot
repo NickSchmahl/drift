@@ -15,12 +15,18 @@ config/description="Isometrisches Lernspiel auf einer Raumstation, in dem nur ü
 run/main_scene="res://boot/boot.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
+
+[autoload]
+
+Sfx="*res://audio/sfx.gd"
+
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/stretch/scale_mode="integer"
 
 [gui]
 

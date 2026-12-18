@@ -13,14 +13,19 @@ Godot-4-Projekt (entwickelt gegen 4.8, mindestens 4.3). Zeigt ausschließlich de
   - `world_link.gd`: WebSocket zur Welt-API (`/v1/ws`), meldet Snapshots, Logbucheinträge, Story-Stand und neues Spiel.
   - `world_api.gd`: die Gegenrichtung, HTTP-Anfragen an die Welt-API (Flicken, Bauen, Schlafen, Hinweis, neues Spiel). Fehlertexte kommen aus der Antwort der API.
   - `interactions.gd`: was die Figur gerade tun kann (Koje, Flicken, Bauen). Fragt die Ansicht, wo die Figur steht (`current_module`, `objects_in`, `at_bunk`).
-  - `station_view.gd`: isometrische Anordnung und Effekte. Module auf einem Raster (Abstand 26 Welteinheiten), Kinder am Port des Elternmoduls, dazwischen Gänge; Panels an den Modulecken; Schilde als Blase. Treffer (`hit` im Logbuch) fliegen als Meteorit ein.
+  - `station_view.gd`: isometrische Anordnung und Effekte. Module auf einem Raster (Abstand 26 Welteinheiten), Kinder am Port des Elternmoduls, dazwischen Gänge; Panels rund ums Modul, außerhalb fremder Schildblasen und ohne andere Panels zu überdecken; Schilde als Blase. Treffer (`hit` im Logbuch) fliegen als Meteorit ein.
   - `player.gd`: die Spielfigur. Bewegung in Weltkoordinaten, fragt `StationView.can_walk`. Mit gezücktem Gerät steht sie still.
   - Schnittansicht: Module und Gänge haben eine zweite, aufgeschnittene Fassung (`*_cut`). Für den Raum der Figur wird sie statt der Außenansicht gezeigt. Die Figur wird nach dem Boden ihres Raums und vor allem weiter vorne einsortiert.
   - `station_panel.gd`: Anzeige für Uhr, Energie, Warnung, Logbuch, Aufgabe, MIRA und die Aktionsanzeige über dem Kopf der Figur; Zoom über `stretch_shrink` des `SubViewportContainer`.
 - `story/`: Aufgabenbox (`objective_box`), MIRAs Dialogkasten (`mira_dialogue`, merkt sich je Spiel in `user://progress.cfg`, was schon gezeigt wurde) und `story_text.gd` (Tasten einsetzen, `Befehle` hervorheben). Die Texte selbst kommen aus der Welt-API.
+- Erfolge kommen mit dem Story-Stand (`achievements`). `main.gd` blendet neu freigeschaltete als Banner ein, das Menü listet alle (Seite „Erfolge“).
 - `ui/`: Tastenbelegung (`controls.gd`, einzige Stelle dafür; ersetzt die `{key:...}`-Platzhalter der Story), Thema (`theme.tres`), Fenster als `Modal` (Menü, Bauwerkzeug, Logbuch, Rückfrage, Abschlusskarte), Schlafphase, Banner.
   - `station_sprites.gd`: lädt Sprites und `sprites.json` (Anker, Größe, Bildanzahl).
-- `assets/sprites/`: erzeugt von `tools/pixelart/make_sprites.py`, nicht von Hand ändern (sonst überschreibt es der nächste Lauf).
+- `assets/sprites/`: erzeugt von `tools/pixelart/make_sprites.py`, nicht von Hand ändern (sonst überschreibt es der nächste Lauf). Dazu gehört das Logo im Hauptmenü.
+- `assets/font/`: die Pixel-Schrift aus `tools/pixelart/make_font.py`, Standardschrift im Thema. Größen nur als Vielfache von 11. Die `.fnt.import` liegt im Repo (Skalierung nur ganzzahlig).
+- `assets/sfx/`: Soundeffekte aus `tools/sound/make_sfx.py`.
+- `audio/sfx.gd`: Autoload `Sfx`. `Sfx.play("impact")` spielt einen Klang auf einer freien Stimme, gleiche Klänge kurz hintereinander werden gedrosselt; darunter läuft das Stationsbrummen. Jeder Knopf klickt von selbst. Ton an/aus mit M oder im Menü, gespeichert in `user://settings.cfg`.
+- **Skalierung:** Das Fenster skaliert die Oberfläche nur ganzzahlig (`window/stretch/scale_mode="integer"`), damit Pixel-Schrift und Pixel-Art scharf bleiben. Der Zoom der Station passt sich der Fensterhöhe an, bis man selbst zoomt.
 - `console/`: die Bordkonsole. Ein GodotXterm-`Terminal`, verbunden per TCP mit der Shell im Container (`shell/`).
   - Port 7681: PTY-Sitzung. Die erste Zeile ist der Handshake `DRIFT <token> <cols> <rows>`; die Shell zeigt ihn nicht an.
   - Port 7682: Größenänderungen als Zeilen `<token> <cols> <rows>`.
@@ -28,7 +33,7 @@ Godot-4-Projekt (entwickelt gegen 4.8, mindestens 4.3). Zeigt ausschließlich de
 
 ## Selbst durchspielen
 
-`tools/dev/play.sh [ablauf.txt] [ausgabe]` startet das Spiel, arbeitet einen Ablauf aus `dev/scenarios/` ab und legt Screenshots ab (`dev/drive.gd`). `dev/scenarios/chapter1.txt` spielt Kapitel 1 komplett, wie ein Mensch es spielen würde (etwa vier Minuten, braucht den laufenden Stack).
+`tools/dev/play.sh [ablauf.txt] [ausgabe]` startet das Spiel, arbeitet einen Ablauf aus `dev/scenarios/` ab und legt Screenshots ab (`dev/drive.gd`). `dev/scenarios/chapter1.txt` spielt Kapitel 1 komplett, wie ein Mensch es spielen würde (etwa vier Minuten, braucht den laufenden Stack). `dev/scenarios/chapter2.txt` schließt daran an und spielt Kapitel 2.
 
 ## Einrichten
 

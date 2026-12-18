@@ -65,8 +65,17 @@ fit_content = true
 scroll_active = false
 autowrap_mode = 3
 
-[node name="Ok" type="Button" parent="Center/Panel/VBox"]
+[node name="Buttons" type="HBoxContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Next" type="Button" parent="Center/Panel/VBox/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
+text = "Weiter mit Kapitel 2"
+
+[node name="Ok" type="Button" parent="Center/Panel/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
 text = "Weiter im freien Spiel"
