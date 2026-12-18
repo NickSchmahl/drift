@@ -126,6 +126,8 @@ theme_override_colors/font_color = Color(0.561, 0.627, 0.741, 1)
 theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
 theme_override_constants/outline_size = 4
 horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 text = "Gerät: F1"
 
 [node name="Link" type="Label" parent="Hud/VBox/Top"]

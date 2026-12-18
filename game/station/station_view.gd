@@ -109,7 +109,7 @@ func apply_snapshot(state: Dictionary) -> void:
 		var sprite: Sprite2D = node.get_meta("sprite_node")
 		sprite.position = Vector2(0.0, -world.z - bias)
 		node.set_meta("object", p.get("object", {}))
-		var cut: Sprite2D = node.get_meta("cut_node", null)
+		var cut: Sprite2D = _opt_meta(node, "cut_node")
 		if cut != null:
 			cut.position = sprite.position
 		_update_smoke(node)
@@ -281,7 +281,7 @@ func _animate(node: Node2D) -> void:
 		sprite.frame = int(_time * 6.0 + phase) % frames
 	elif frames > 1:
 		sprite.frame = int(_time / 0.7 + phase) % frames
-	var cut: Sprite2D = node.get_meta("cut_node", null)
+	var cut: Sprite2D = _opt_meta(node, "cut_node")
 	if cut != null and cut.hframes > 1:
 		cut.frame = int(_time / 0.7 + phase) % cut.hframes
 
@@ -312,7 +312,7 @@ func _update_smoke(node: Node2D) -> void:
 	var damaged: bool = (
 		not o.is_empty() and o.get("kind") != "shield" and int(o.get("health", 100)) < SMOKE_BELOW
 	)
-	var smoke: CPUParticles2D = node.get_meta("smoke", null)
+	var smoke: CPUParticles2D = _opt_meta(node, "smoke")
 	if damaged and smoke == null:
 		smoke = _make_smoke()
 		node.add_child(smoke)
@@ -409,7 +409,7 @@ func _set_inside(key: String) -> void:
 		var node: Node2D = _nodes.get(k)
 		if node == null:
 			continue
-		var cut: Sprite2D = node.get_meta("cut_node", null)
+		var cut: Sprite2D = _opt_meta(node, "cut_node")
 		var sprite: Sprite2D = node.get_meta("sprite_node")
 		if cut != null:
 			cut.visible = k == key
@@ -523,3 +523,9 @@ func _sparks(at: Vector2, count: int, tex: String) -> void:
 	effects.add_child(p)
 	p.emitting = true
 	p.finished.connect(p.queue_free)
+
+
+## get_meta(key, null) meldet einen Fehler, wenn der Eintrag fehlt (null zählt nicht als
+## Standardwert). Für optionale Einträge deshalb erst nachsehen.
+static func _opt_meta(node: Node, key: StringName) -> Variant:
+	return node.get_meta(key) if node.has_meta(key) else null

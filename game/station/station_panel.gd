@@ -100,6 +100,8 @@ func _apply_cover() -> void:
 	var hidden := size.x - free_width
 	view.focus_offset = Vector2(hidden / 2.0 / container.stretch_shrink, 0.0)
 	hud.add_theme_constant_override("margin_right", int(16 + hidden))
+	# Bei offenem Gerät ist kein Platz für die Bedienhilfe, und sie wird auch nicht gebraucht.
+	hint_label.visible = hidden == 0.0
 
 
 func _on_connection(connected: bool) -> void:
