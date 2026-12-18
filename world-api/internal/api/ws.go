@@ -10,6 +10,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/NickSchmahl/drift/world-api/internal/story"
 	"github.com/NickSchmahl/drift/world-api/internal/world"
 )
 
@@ -17,10 +18,13 @@ import (
 //
 //	{"type": "snapshot", "state": Snapshot}   on connect and at most every snapshotInterval while things change
 //	{"type": "log", "entry": LogEntry}        for every new logbook entry, immediately and in order
+//	{"type": "story", "story": story.State}   on connect and whenever the story changes
+//	{"type": "reset"}                         a new game started: forget the old logbook
 type message struct {
 	Type  string          `json:"type"`
 	State *world.Snapshot `json:"state,omitempty"`
 	Entry *world.LogEntry `json:"entry,omitempty"`
+	Story *story.State    `json:"story,omitempty"`
 }
 
 const (
@@ -31,6 +35,7 @@ const (
 
 type hub struct {
 	world   *world.World
+	story   *story.Engine
 	mu      sync.Mutex
 	clients map[*client]bool
 	dirty   bool
@@ -44,8 +49,8 @@ type client struct {
 
 func (c *client) close() { c.once.Do(func() { close(c.gone) }) }
 
-func newHub(w *world.World) *hub {
-	h := &hub{world: w, clients: map[*client]bool{}}
+func newHub(w *world.World, st *story.Engine) *hub {
+	h := &hub{world: w, story: st, clients: map[*client]bool{}}
 	go h.loop()
 	return h
 }
@@ -54,6 +59,10 @@ func newHub(w *world.World) *hub {
 func (h *hub) publish(u world.Update) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if u.Reset {
+		b, _ := json.Marshal(message{Type: "reset"})
+		h.sendLocked(b)
+	}
 	if u.State {
 		h.dirty = true
 	}
@@ -61,6 +70,14 @@ func (h *hub) publish(u world.Update) {
 		b, _ := json.Marshal(message{Type: "log", Entry: &u.Logs[i]})
 		h.sendLocked(b)
 	}
+}
+
+// publishStory is called by the story after each change.
+func (h *hub) publishStory(st story.State) {
+	b, _ := json.Marshal(message{Type: "story", Story: &st})
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.sendLocked(b)
 }
 
 // sendLocked queues a message for every client. Clients that cannot keep up are dropped.
@@ -110,6 +127,8 @@ func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
 
 	c := &client{out: make(chan []byte, clientBuffer), gone: make(chan struct{})}
 	c.out <- h.snapshotMessage()
+	st := h.story.State()
+	c.out <- mustJSON(message{Type: "story", Story: &st})
 	h.mu.Lock()
 	h.clients[c] = true
 	h.mu.Unlock()
@@ -137,4 +156,12 @@ func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+}
+
+func mustJSON(v any) []byte {
+	b, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
+	}
+	return b
 }

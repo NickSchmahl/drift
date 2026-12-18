@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sort"
 	"sync"
+	"time"
 )
 
 // Store persists the world. Writes happen while the world is locked, in the order of changes.
@@ -15,6 +16,8 @@ type Store interface {
 	DeleteObject(id string) error
 	AppendLog(e *LogEntry) error // sets e.ID
 	SaveMeta(key string, value []byte) error
+	// Reset deletes everything: objects, logbook and meta data.
+	Reset() error
 }
 
 // Loaded is what a store hands back on start.
@@ -27,6 +30,8 @@ type Loaded struct {
 type Update struct {
 	Logs  []LogEntry
 	State bool
+	// Reset is set when a new game started; listeners drop what they know about the old one.
+	Reset bool
 }
 
 // World is the station. All methods are safe for concurrent use.
@@ -42,17 +47,28 @@ type World struct {
 	// lastSaved is the station time of the last meta save.
 	lastSaved float64
 	shower    shower
+	// lastHeartbeat is when the reconcile loop last checked in (real time, not persisted).
+	lastHeartbeat time.Time
+	// waited is how long (real seconds) the clock has been holding for the reconcile loop.
+	waited float64
 }
 
 // persisted is the simulation state that is not in the objects. It is stored as one JSON value.
 type persisted struct {
 	Sim      SimState     `json:"sim"`
 	Counters map[Kind]int `json:"counters"`
-	Shower   int          `json:"shower"`
-	HitIndex int          `json:"hit_index"`
-	Warned   bool         `json:"warned"`
-	Started  bool         `json:"started"`
-	Night    *nightStats  `json:"night,omitempty"`
+	// Game counts new games; the shell container resets the player's files when it changes.
+	Game    int        `json:"game"`
+	Hazards HazardMode `json:"hazards,omitempty"`
+	// HazardBase is where the seeded chain of showers starts; Shower indexes into it.
+	HazardBase float64     `json:"hazard_base"`
+	Shower     int         `json:"shower"`
+	Scripted   *shower     `json:"scripted,omitempty"`
+	HitIndex   int         `json:"hit_index"`
+	Warned     bool        `json:"warned"`
+	Started    bool        `json:"started"`
+	Night      *nightStats `json:"night,omitempty"`
+	Reconcile  Reconcile   `json:"reconcile"`
 }
 
 type nightStats struct {
@@ -60,6 +76,8 @@ type nightStats struct {
 	Hits      int      `json:"hits"`
 	Absorbed  int      `json:"absorbed"`
 	Destroyed []string `json:"destroyed"`
+	// Rebuilt counts objects the reconcile loop built again during the night.
+	Rebuilt int `json:"rebuilt"`
 }
 
 const metaKey = "state"
@@ -72,20 +90,20 @@ func New(cfg Config, store Store, loaded *Loaded) (*World, error) {
 			return nil, fmt.Errorf("gespeicherten Zustand lesen: %w", err)
 		}
 		w.cfg.Seed = w.p.Sim.Seed
+		if w.p.Hazards == "" { // saved before the story existed
+			w.p.Hazards = HazardsRandom
+			w.p.Reconcile.Unlocked = true
+		}
 		for _, o := range loaded.Objects {
 			w.objects[o.ID] = o
 		}
-		w.shower = showerAt(w.cfg, w.p.Shower)
+		w.shower = showerAt(w.cfg, w.p.Shower, w.p.HazardBase)
 		w.lastSaved = w.p.Sim.StationTime
 		w.recompute()
 		w.pending = Update{}
 		return w, nil
 	}
-	w.p = persisted{
-		Sim:      SimState{Speed: 30, Seed: cfg.Seed},
-		Counters: map[Kind]int{},
-	}
-	w.shower = showerAt(w.cfg, 0)
+	w.init()
 	if err := w.setupScenario(); err != nil {
 		return nil, err
 	}
@@ -133,7 +151,7 @@ func (w *World) unlock() {
 func (w *World) Snapshot() Snapshot {
 	w.lock()
 	defer w.unlock()
-	return Snapshot{Sim: w.simState(), Energy: w.energy(), Objects: w.list("")}
+	return Snapshot{Sim: w.simState(), Energy: w.energy(), Objects: w.list(""), Reconcile: w.reconcileState()}
 }
 
 // List returns copies of all objects of a kind ("" for all), sorted by ID.
@@ -176,10 +194,13 @@ func (w *World) Sim() SimState {
 
 func (w *World) simState() SimState {
 	s := w.p.Sim
-	if w.p.Warned && !w.p.Started {
-		s.Warning = &Warning{Start: w.shower.Start, ExpectedHits: len(w.shower.Hits)}
+	if sh := w.activeShower(); sh != nil && w.p.Warned && !w.p.Started {
+		s.Warning = &Warning{Start: sh.Start, ExpectedHits: len(sh.Hits)}
 	}
 	s.ShowerActive = w.p.Started
+	s.Game, s.Hazards = w.p.Game, w.p.Hazards
+	r := w.p.Reconcile
+	s.ReconcileWait = r.Enabled && r.Pending && w.reconcilerOnline() && w.waited < reconcileWait
 	return s
 }
 

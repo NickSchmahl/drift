@@ -41,18 +41,27 @@ func (w *World) Sleep(hours float64) error {
 	w.p.Sim.Sleeping = true
 	w.p.Sim.SleepUntil = w.p.Sim.StationTime + hours*3600
 	w.p.Night = &nightStats{Start: w.p.Sim.StationTime, Destroyed: []string{}}
+	if w.p.Hazards == HazardsStory && w.p.Scripted == nil {
+		w.restartRandomShowers() // the night brings the seeded showers, counted from now
+	}
 	w.log(LogSleep, fmt.Sprintf("Schlafphase beginnt. Weckzeit in %.0f Stunden.", hours), map[string]any{"until": w.p.Sim.SleepUntil})
 	w.saveMeta()
 	return nil
 }
 
 // Tick advances the clock by real seconds, using the current speed.
+// While the station AI rebuilds what was lost, the clock waits for it (at most reconcileWait),
+// so the next meteor does not land in the gap. That keeps nights fair and repeatable.
 func (w *World) Tick(realSeconds float64) {
 	w.lock()
 	speed := w.p.Sim.Speed
 	if w.p.Sim.Sleeping {
 		speed = w.cfg.SleepSpeed
 	} else if w.p.Sim.Paused {
+		w.unlock()
+		return
+	}
+	if w.waitForReconcile(realSeconds) {
 		w.unlock()
 		return
 	}
@@ -95,12 +104,14 @@ func (w *World) Advance(dt float64) {
 	w.pending.State = true
 }
 
-// nextStep returns the time and action of the next hazard step.
+// nextStep returns the time and action of the next hazard step, or +Inf when no shower is coming.
 func (w *World) nextStep() (float64, func()) {
-	s := &w.shower
+	s := w.activeShower()
 	switch {
+	case s == nil:
+		return math.Inf(1), nil
 	case !w.p.Warned:
-		return math.Max(s.Start-w.cfg.WarningTime, 0), w.warn
+		return s.WarnAt, w.warn
 	case !w.p.Started:
 		return s.Start, w.startShower
 	case w.p.HitIndex < len(s.Hits):
@@ -110,46 +121,66 @@ func (w *World) nextStep() (float64, func()) {
 	}
 }
 
+// activeShower is the shower the sensors are tracking: a scripted one first, then the seeded chain.
+// In story mode the seeded chain only runs at night.
+func (w *World) activeShower() *shower {
+	if w.p.Scripted != nil {
+		return w.p.Scripted
+	}
+	if w.p.Hazards == HazardsStory && !w.p.Sim.Sleeping {
+		return nil
+	}
+	return &w.shower
+}
+
 func (w *World) warn() {
+	s := w.activeShower()
 	w.p.Warned = true
-	mins := (w.shower.Start - w.p.Sim.StationTime) / 60
-	w.log(LogWarning, fmt.Sprintf("Sensoren: Meteoritenschauer in %.0f Minuten, etwa %d Einschläge erwartet.", mins, len(w.shower.Hits)),
-		map[string]any{"start": w.shower.Start, "expected_hits": len(w.shower.Hits)})
+	mins := (s.Start - w.p.Sim.StationTime) / 60
+	w.log(LogWarning, fmt.Sprintf("Sensoren: Meteoritenschauer in %.0f Minuten, etwa %d Einschläge erwartet.", mins, len(s.Hits)),
+		map[string]any{"start": s.Start, "expected_hits": len(s.Hits), "scripted": s.Scripted})
 }
 
 func (w *World) startShower() {
+	s := w.activeShower()
 	w.p.Started = true
-	w.log(LogShower, "Meteoritenschauer beginnt.", map[string]any{"phase": "start", "index": w.shower.Index})
+	w.log(LogShower, "Meteoritenschauer beginnt.", map[string]any{"phase": "start", "index": s.Index, "scripted": s.Scripted})
 }
 
 func (w *World) endShower() {
-	w.log(LogShower, "Meteoritenschauer vorbei.", map[string]any{"phase": "end", "index": w.shower.Index})
-	w.p.Shower++
+	s := w.activeShower()
+	w.log(LogShower, "Meteoritenschauer vorbei.", map[string]any{"phase": "end", "index": s.Index, "scripted": s.Scripted})
 	w.p.HitIndex, w.p.Warned, w.p.Started = 0, false, false
+	if s.Scripted {
+		w.p.Scripted = nil
+		return
+	}
+	w.p.Shower++
 	w.shower = generateShower(w.cfg, w.p.Shower, w.shower.End)
 }
 
+// restartRandomShowers starts the seeded chain anew from the current station time.
+func (w *World) restartRandomShowers() {
+	w.p.HazardBase = w.p.Sim.StationTime
+	w.p.Shower = 0
+	w.p.HitIndex, w.p.Warned, w.p.Started = 0, false, false
+	w.shower = showerAt(w.cfg, 0, w.p.HazardBase)
+}
+
 // landHit resolves one meteor hit. Targets are modules and solar arrays; a powered shield on the
-// target's module takes the hit instead. Provisional objects are destroyed by any hit.
+// target's module takes the hit instead.
 func (w *World) landHit() {
-	h := w.shower.Hits[w.p.HitIndex]
+	h := w.activeShower().Hits[w.p.HitIndex]
 	w.p.HitIndex++
 	if w.p.Night != nil {
 		w.p.Night.Hits++
 	}
 
-	var candidates []*Object
-	for _, o := range w.objects {
-		if o.Kind == KindModule || o.Kind == KindSolarArray {
-			candidates = append(candidates, o)
-		}
-	}
-	if len(candidates) == 0 {
+	target := w.pickTarget(h)
+	if target == nil {
 		w.log(LogHit, "Einschlag ins Leere.", map[string]any{"damage": h.Damage})
 		return
 	}
-	sort.Slice(candidates, func(i, j int) bool { return candidates[i].ID < candidates[j].ID })
-	target := candidates[int(h.Roll*float64(len(candidates)))]
 
 	moduleID := target.ID
 	if target.Kind != KindModule {
@@ -163,10 +194,7 @@ func (w *World) landHit() {
 		}
 	}
 
-	damage := h.Damage
-	if struck.Origin == OriginProvisional {
-		damage = struck.Health
-	}
+	damage := hitDamage(h.Damage, struck)
 	struck.Health -= damage
 	if struck.Kind == KindModule && struck.Health < 10 {
 		struck.Health = 10 // the hull holds in the prototype
@@ -188,6 +216,39 @@ func (w *World) landHit() {
 	w.log(LogHit, msg, data)
 }
 
+// pickTarget finds what a hit aims at: the scripted target if it still exists, else a module or
+// solar array chosen by the roll.
+func (w *World) pickTarget(h hit) *Object {
+	if o, ok := w.objects[h.Target]; ok && h.Target != "" {
+		return o
+	}
+	var candidates []*Object
+	for _, o := range w.objects {
+		if o.Kind == KindModule || o.Kind == KindSolarArray {
+			candidates = append(candidates, o)
+		}
+	}
+	if len(candidates) == 0 {
+		return nil
+	}
+	sort.Slice(candidates, func(i, j int) bool { return candidates[i].ID < candidates[j].ID })
+	return candidates[int(h.Roll*float64(len(candidates)))]
+}
+
+// hitDamage is what a meteor does to the object it strikes. A strong shield takes less
+// (strength 100 halves the damage, strength 50 takes it in full), and anything built by hand
+// takes double: welded on in a hurry, it has no proper mounting.
+func hitDamage(base int, struck *Object) int {
+	damage := base
+	if struck.Kind == KindShield {
+		damage = damage * (150 - struck.Strength) / 100
+	}
+	if struck.Origin == OriginProvisional {
+		damage *= 2
+	}
+	return max(damage, 1)
+}
+
 // activeShield returns the powered shield of a module with the most health, or nil.
 func (w *World) activeShield(moduleID string) *Object {
 	var best *Object
@@ -205,6 +266,9 @@ func (w *World) destroy(o *Object) {
 	w.remove(o)
 	if w.p.Night != nil {
 		w.p.Night.Destroyed = append(w.p.Night.Destroyed, o.ID)
+	}
+	if o.Origin == OriginDeclared {
+		w.p.Reconcile.Pending = true // the code now describes more than exists
 	}
 	w.recompute()
 	w.log(LogDestroyed, fmt.Sprintf("%s „%s“ ist verloren.", label(o), o.Name), map[string]any{"id": o.ID, "origin": o.Origin})
@@ -232,13 +296,16 @@ func (w *World) wake() {
 			damaged = append(damaged, o.ID)
 		}
 	}
-	msg := fmt.Sprintf("Morgenbericht: %d Einschläge, %d davon vom Schild abgefangen, %d Objekte verloren, %d Provisorien verschwunden, %d beschädigt.",
-		n.Hits, n.Absorbed, len(n.Destroyed), len(vanished), len(damaged))
+	msg := fmt.Sprintf("Morgenbericht: %d Einschläge, %d davon vom Schild abgefangen, %d Objekte verloren, %d von MIRA neu gebaut, %d Provisorien verschwunden, %d beschädigt.",
+		n.Hits, n.Absorbed, len(n.Destroyed), n.Rebuilt, len(vanished), len(damaged))
 	w.log(LogMorning, msg, map[string]any{
-		"hits": n.Hits, "absorbed": n.Absorbed, "destroyed": n.Destroyed, "vanished": vanished, "damaged": damaged,
-		"since": n.Start,
+		"hits": n.Hits, "absorbed": n.Absorbed, "destroyed": n.Destroyed, "rebuilt": n.Rebuilt,
+		"vanished": vanished, "damaged": damaged, "since": n.Start,
 	})
 	w.p.Sim.Sleeping = false
 	w.p.Sim.SleepUntil = 0
 	w.p.Night = nil
+	if w.p.Hazards == HazardsStory && w.p.Scripted == nil {
+		w.p.HitIndex, w.p.Warned, w.p.Started = 0, false, false // a shower cut off by the morning is over
+	}
 }

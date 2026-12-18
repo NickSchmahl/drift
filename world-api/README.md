@@ -25,8 +25,11 @@ Neu anfangen: Datenbank löschen (`rm drift.db*`, bzw. `docker compose down -v`)
 - **Startzustand:** Habitat `mod-1` und Solarpanel `sol-1` (Kapazität 50), beide `legacy`.
 - **Energie:** Solarpanels erzeugen `capacity × health / 100`. Ein Schild braucht `strength / 2` (aufgerundet). Neue oder stärkere Schilde werden abgelehnt, wenn das Budget nicht reicht. Fällt Erzeugung weg, bekommen die ältesten Schilde zuerst Strom, der Rest ist `unpowered`.
 - **Meteoritenschauer:** Zeitpunkte, Zahl der Einschläge, Schaden und Ziel ergeben sich allein aus dem Seed. Die Sensoren warnen 10 Minuten Stationszeit vorher. Ziele sind Module und Solarpanels; ein Schild mit Strom am selben Modul fängt den Treffer ab. Bei 0 % ist ein Objekt verloren und verschwindet. Module halten im Prototyp mit mindestens 10 %.
-- **Provisorien** überstehen keinen Treffer und verschwinden am Ende der Schlafphase.
-- **Schlafphase:** Die Zeit läuft mit Tempo 1200, also 8 Stunden in 24 Sekunden. Am Ende steht der Morgenbericht im Logbuch.
+- **Schaden:** Ein Schild nimmt je nach Stärke weniger (Stärke 100 halbiert, Stärke 50 voller Schaden). Provisorien nehmen doppelten Schaden und verschwinden am Ende der Schlafphase.
+- **Gefahrenmodus:** `story` (neue Spiele): Am Tag kommen nur Schauer, die die Story plant (mit festen Zielen), nachts die Schauer aus dem Seed, gezählt ab dem Einschlafen. `random` (freies Spiel und alte Spielstände): Schauer aus dem Seed zu jeder Zeit.
+- **Schlafphase:** Die Zeit läuft mit Tempo 720, also 8 Stunden in 40 Sekunden. Am Ende steht der Morgenbericht im Logbuch, mit der Zahl der von MIRA neu gebauten Objekte.
+- **Abgleich (MIRA):** Ein Skript im Shell-Container führt `tofu apply` auf dem committeten Code aus. Die Welt kennt den Schalter, bekommt vom Skript einen Herzschlag mit dem Zustand des Repos und verbucht jeden Lauf. Geht ein Objekt aus Code verloren, wartet die Uhr bis zu 8 Sekunden auf den Abgleich, damit der nächste Einschlag nicht in die Lücke fällt. Einschalten geht erst, wenn die Story ihn freigibt.
+- **Neues Spiel:** setzt Station, Logbuch und Story zurück und zählt `game` hoch. Die Shell sieht das am Herzschlag und archiviert die Dateien des Spielers.
 - **Determinismus:** gleicher Seed und gleiche Änderungen zur gleichen Stationszeit ergeben dasselbe Ergebnis, unabhängig von der Schrittweite der Uhr (getestet).
 
 Abstimmung (Abstände, Schaden, Vorwarnzeit) steht in `internal/world/events.go`, `DefaultConfig`. Sie wird im Prototyp nachjustiert.
@@ -48,10 +51,22 @@ Alle Antworten sind JSON. Fehler kommen als `{"error": {"code", "summary", "deta
 | `POST /v1/sim/sleep` | Schlafphase, optional `{"hours": 8}` |
 | `GET /v1/logbook?after=&limit=` | Logbuch ab einer ID |
 | `GET /v1/ws` | WebSocket für das Spiel |
+| `GET /v1/story` | Kapitel, Schritt, Aufgabe, Dialog, verbleibende Hinweise |
+| `POST /v1/story/signal` | Fakt, den nur das Spiel sieht: `{"name": "device_opened"}` oder `logbook_opened` |
+| `POST /v1/story/hint` | nächster Hinweis (passend zur Lage, sonst gestuft: Frage, Werkzeug, Erklärung) |
+| `POST /v1/shell/commands` | Befehlszeile aus der Shell: `{"command", "exit", "cwd"}` |
+| `GET, POST /v1/reconcile` | Abgleich lesen, `{"enabled": true}` setzen |
+| `POST /v1/reconcile/heartbeat` | Herzschlag des Abgleich-Skripts mit `{"clean", "commits", "head"}`; Antwort mit Schalter, `pending` und `game` |
+| `POST /v1/reconcile/runs` | Ergebnis eines Laufs: `{"ok", "skipped", "added", "changed", "destroyed", "message"}` |
+| `POST /v1/game/new` | neues Spiel |
 
 Felder beim Anlegen und Ändern: `name` (ohne Angabe die ID), `origin` (Standard `declared`), Modul: `module_kind`, `parent_id`, `port`; Solarpanel: `module_id`, `capacity`; Schild: `module_id`, `strength`. Unbekannte Felder werden abgelehnt. Im laufenden Betrieb änderbar sind nur `name`, `capacity` und `strength`; alles andere verlangt einen Neubau (`requires_replacement`).
 
-Fehler, die ein bestimmtes Feld betreffen, nennen es in `field`; der Provider zeigt die Diagnose dann an diesem Attribut. Fehlercodes: `invalid`, `bad_request`, `not_found`, `module_not_found`, `port_occupied`, `energy_budget_exceeded`, `module_not_empty`, `requires_replacement`, `already_sleeping`.
+Fehler, die ein bestimmtes Feld betreffen, nennen es in `field`; der Provider zeigt die Diagnose dann an diesem Attribut. Fehlercodes: `invalid`, `bad_request`, `not_found`, `module_not_found`, `port_occupied`, `energy_budget_exceeded`, `module_not_empty`, `requires_replacement`, `already_sleeping`, `shower_pending`, `reconcile_locked`.
+
+## Story
+
+`internal/story` führt die Kampagne. Ein Kapitel besteht aus Schritten mit Aufgabe, Sätzen von MIRA, Bedingung und Hinweisen. Weiter geht es nur, wenn der echte Zustand es sagt: Objekte in der Welt, Logbuch, Befehle aus der Shell, Signale vom Spiel. Texte enthalten Platzhalter für Tasten (`{key:device}`, `{key:use}`, `{key:build}`, `{key:hint}`, `{key:log}`, `{key:move}`), die das Spiel ersetzt. Kapitel 1 steht in `chapter1.go`.
 
 Beispiel:
 
@@ -64,6 +79,8 @@ curl -s -X POST localhost:8080/v1/shields -d '{"name":"habitat","module_id":"mod
 `/v1/ws` sendet nur, das Spiel schickt nichts zurück. Jede Nachricht ist ein JSON-Objekt:
 
 - `{"type": "snapshot", "state": {...}}`: gleich nach dem Verbinden und danach höchstens alle 100 ms, wenn sich etwas geändert hat.
+- `{"type": "story", "story": {...}}`: Stand der Story, beim Verbinden und bei jeder Änderung.
+- `{"type": "reset"}`: ein neues Spiel hat begonnen.
 - `{"type": "log", "entry": {...}}`: jeder neue Logbucheintrag, sofort und in Reihenfolge. Treffer haben `type: "hit"` und in `data` das Ziel (`target`), das getroffene Objekt (`struck`), `damage`, `health` und gegebenenfalls `destroyed`. Daran hängt das Spiel seine Effekte.
 
 ## Tests

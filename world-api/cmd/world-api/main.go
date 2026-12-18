@@ -21,6 +21,7 @@ import (
 
 	"github.com/NickSchmahl/drift/world-api/internal/api"
 	"github.com/NickSchmahl/drift/world-api/internal/store"
+	"github.com/NickSchmahl/drift/world-api/internal/story"
 	"github.com/NickSchmahl/drift/world-api/internal/world"
 )
 
@@ -41,9 +42,15 @@ func main() {
 	if err != nil {
 		log.Fatalf("Datenbank laden: %v", err)
 	}
-	w, err := world.New(world.DefaultConfig(seed), db, loaded)
+	cfg := world.DefaultConfig(seed)
+	cfg.Hazards = world.HazardsStory // a new game starts with the story
+	w, err := world.New(cfg, db, loaded)
 	if err != nil {
 		log.Fatalf("Welt: %v", err)
+	}
+	campaign, err := story.New(w, db, loaded.Meta[story.MetaKey])
+	if err != nil {
+		log.Fatalf("Story: %v", err)
 	}
 	if v := os.Getenv("DRIFT_SPEED"); v != "" {
 		speed, err := strconv.ParseFloat(v, 64)
@@ -58,8 +65,11 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go runClock(ctx, w)
+	storyDone := make(chan struct{})
+	go func() { campaign.Run(ctx); close(storyDone) }()
+	defer func() { stop(); <-storyDone }() // runs before db.Close: the story saves until it stops
 
-	srv := &http.Server{Addr: addr, Handler: api.New(w, db).Handler(), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: addr, Handler: api.New(w, campaign, db).Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)

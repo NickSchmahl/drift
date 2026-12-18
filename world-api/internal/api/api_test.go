@@ -13,22 +13,37 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/NickSchmahl/drift/world-api/internal/store"
+	"github.com/NickSchmahl/drift/world-api/internal/story"
 	"github.com/NickSchmahl/drift/world-api/internal/world"
 )
 
 func setup(t *testing.T) (*httptest.Server, *world.World) {
+	t.Helper()
+	return setupWith(t, world.HazardsRandom)
+}
+
+func setupWith(t *testing.T, mode world.HazardMode) (*httptest.Server, *world.World) {
 	t.Helper()
 	db, err := store.Open(":memory:")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
-	w, err := world.New(world.DefaultConfig(1), db, nil)
+	cfg := world.DefaultConfig(1)
+	cfg.Hazards = mode
+	w, err := world.New(cfg, db, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(New(w, db).Handler())
-	t.Cleanup(srv.Close)
+	st, err := story.New(w, db, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { st.Run(ctx); close(done) }()
+	srv := httptest.NewServer(New(w, st, db).Handler())
+	t.Cleanup(func() { srv.Close(); cancel(); <-done })
 	return srv, w
 }
 
@@ -167,6 +182,9 @@ func TestWebSocketStreamsSnapshotsAndLogs(t *testing.T) {
 	if first.Type != "snapshot" || first.State == nil || len(first.State.Objects) != 2 {
 		t.Fatalf("erste Nachricht sollte ein Snapshot sein: %+v", first)
 	}
+	if second := read(); second.Type != "story" || second.Story == nil || second.Story.Step != "arrival" {
+		t.Fatalf("zweite Nachricht sollte die Story sein: %+v", second)
+	}
 
 	call(t, srv, "POST", "/v1/shields", `{"name":"habitat","module_id":"mod-1","strength":40}`, 201, nil)
 	var gotLog, gotSnap bool
@@ -182,5 +200,71 @@ func TestWebSocketStreamsSnapshotsAndLogs(t *testing.T) {
 				gotSnap = true
 			}
 		}
+	}
+}
+
+func TestStoryOverHTTP(t *testing.T) {
+	srv, w := setupWith(t, world.HazardsStory)
+	var st story.State
+	call(t, srv, "GET", "/v1/story", "", 200, &st)
+	if st.Step != "arrival" || st.Total < 10 || len(st.Messages) == 0 {
+		t.Fatalf("Story-Anfang falsch: %+v", st)
+	}
+	var e errorBody
+	call(t, srv, "POST", "/v1/story/signal", `{"name":"nope"}`, 400, &e)
+	call(t, srv, "POST", "/v1/story/signal", `{"name":"device_opened"}`, 204, nil)
+	call(t, srv, "POST", "/v1/shell/commands", `{"command":"cat UEBERGABE.md","exit":0,"cwd":"/home/crew/station"}`, 204, nil)
+	var hint story.Message
+	call(t, srv, "POST", "/v1/story/hint", "", 200, &hint)
+	if hint.Kind != "hint" || hint.From != "MIRA" {
+		t.Fatalf("Hinweis falsch: %+v", hint)
+	}
+	call(t, srv, "GET", "/v1/story", "", 200, &st)
+	if st.Step != "build_shield" || st.HintsLeft != 2 {
+		t.Fatalf("Nach Notiz und Hinweis falsch: %+v", st)
+	}
+
+	// Ein Werkzeugfehler wird zum passenden Hinweis.
+	call(t, srv, "POST", "/v1/shields", `{"module_id":"mod-1","strength":100,"origin":"provisional"}`, 201, nil)
+	call(t, srv, "POST", "/v1/shields", `{"module_id":"mod-1","strength":100}`, 409, &e)
+	if e.Error.Code != "energy_budget_exceeded" {
+		t.Fatalf("Energiefehler erwartet: %+v", e)
+	}
+	if w.Sim().Hazards != world.HazardsStory {
+		t.Fatal("Story-Modus erwartet")
+	}
+}
+
+func TestReconcileAndNewGame(t *testing.T) {
+	srv, _ := setupWith(t, world.HazardsStory)
+	var e errorBody
+	call(t, srv, "POST", "/v1/reconcile", `{"enabled":true}`, 409, &e)
+	if e.Error.Code != "reconcile_locked" {
+		t.Fatalf("Abgleich muss gesperrt sein: %+v", e)
+	}
+	var hb heartbeatReply
+	call(t, srv, "POST", "/v1/reconcile/heartbeat", `{"clean":true,"commits":1,"head":"abc"}`, 200, &hb)
+	if !hb.Online || hb.Game != 0 || hb.Repo.Head != "abc" {
+		t.Fatalf("Herzschlag-Antwort falsch: %+v", hb)
+	}
+	var rec world.Reconcile
+	call(t, srv, "POST", "/v1/reconcile/runs", `{"ok":true,"added":1}`, 200, &rec)
+	if rec.Runs != 1 || rec.LastRun == nil || rec.LastRun.Added != 1 {
+		t.Fatalf("Lauf nicht verbucht: %+v", rec)
+	}
+
+	var snap world.Snapshot
+	call(t, srv, "POST", "/v1/game/new", "", 200, &snap)
+	if snap.Sim.Game != 1 || snap.Sim.StationTime != 0 {
+		t.Fatalf("Neues Spiel falsch: %+v", snap.Sim)
+	}
+	var entries []world.LogEntry
+	call(t, srv, "GET", "/v1/logbook", "", 200, &entries)
+	if len(entries) != 2 {
+		t.Fatalf("Neues Logbuch mit zwei Einträgen (Habitat, Panel) erwartet, %d", len(entries))
+	}
+	call(t, srv, "POST", "/v1/reconcile/heartbeat", `{"clean":true,"commits":1}`, 200, &hb)
+	if hb.Game != 1 {
+		t.Fatalf("Die Shell muss vom neuen Spiel erfahren: %+v", hb)
 	}
 }

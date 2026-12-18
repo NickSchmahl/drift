@@ -112,6 +112,7 @@ const (
 	LogSleep     = "sleep"
 	LogMorning   = "morning_report"
 	LogVanished  = "vanished"
+	LogReconcile = "reconcile"
 )
 
 // SimState describes the clock.
@@ -126,6 +127,11 @@ type SimState struct {
 	Warning *Warning `json:"warning,omitempty"`
 	// ShowerActive is true while meteors are coming in.
 	ShowerActive bool `json:"shower_active"`
+	// Game is the number of the current game, see World.Reset.
+	Game    int        `json:"game"`
+	Hazards HazardMode `json:"hazards"`
+	// ReconcileWait is true while the clock holds for the station AI to rebuild what was lost.
+	ReconcileWait bool `json:"reconcile_wait"`
 }
 
 // Warning is what the sensors know about the next shower.
@@ -136,7 +142,8 @@ type Warning struct {
 
 // Snapshot is the complete visible state, sent to the client.
 type Snapshot struct {
-	Sim     SimState  `json:"sim"`
-	Energy  Energy    `json:"energy"`
-	Objects []*Object `json:"objects"`
+	Sim       SimState  `json:"sim"`
+	Energy    Energy    `json:"energy"`
+	Objects   []*Object `json:"objects"`
+	Reconcile Reconcile `json:"reconcile"`
 }

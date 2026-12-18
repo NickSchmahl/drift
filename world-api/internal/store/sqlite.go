@@ -131,6 +131,21 @@ func (s *SQLite) SaveMeta(key string, value []byte) error {
 	return err
 }
 
+// Reset deletes all objects, the logbook and the meta data, in one transaction.
+func (s *SQLite) Reset() error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, table := range []string{"objects", "logbook", "meta"} {
+		if _, err := tx.Exec(`DELETE FROM ` + table); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 // Logbook returns entries with ID greater than after, oldest first, at most limit.
 func (s *SQLite) Logbook(after int64, limit int) ([]world.LogEntry, error) {
 	rows, err := s.db.Query(`SELECT id, station_time, type, message, data FROM logbook

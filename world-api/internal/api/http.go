@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/NickSchmahl/drift/world-api/internal/story"
 	"github.com/NickSchmahl/drift/world-api/internal/world"
 )
 
@@ -15,17 +16,19 @@ type Logbook interface {
 	Logbook(after int64, limit int) ([]world.LogEntry, error)
 }
 
-// Server wires the world to HTTP.
+// Server wires the world and the story to HTTP.
 type Server struct {
 	world   *world.World
+	story   *story.Engine
 	logbook Logbook
 	hub     *hub
 }
 
-// New creates the server and subscribes it to world updates.
-func New(w *world.World, lb Logbook) *Server {
-	s := &Server{world: w, logbook: lb, hub: newHub(w)}
+// New creates the server and subscribes it to world and story updates.
+func New(w *world.World, st *story.Engine, lb Logbook) *Server {
+	s := &Server{world: w, story: st, logbook: lb, hub: newHub(w, st)}
 	w.OnUpdate(s.hub.publish)
+	st.OnChange(s.hub.publishStory)
 	return s
 }
 
@@ -54,6 +57,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /v1/sim/sleep", s.sleep)
 	m.HandleFunc("GET /v1/logbook", s.getLogbook)
 	m.HandleFunc("GET /v1/ws", s.hub.serve)
+	s.storyRoutes(m)
 	return m
 }
 
@@ -121,7 +125,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	}
 	o, err := s.world.Create(in.object(k))
 	if err != nil {
-		writeError(w, err)
+		s.toolError(w, err)
 		return
 	}
 	writeJSON(w, 201, o)
@@ -144,7 +148,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 	}
 	n, err := s.world.Update(o.ID, in.object(o.Kind))
 	if err != nil {
-		writeError(w, err)
+		s.toolError(w, err)
 		return
 	}
 	writeJSON(w, 200, n)
@@ -244,6 +248,15 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	_ = enc.Encode(v)
+}
+
+// toolError answers with a rule violation and lets the story know, so hints can refer to it.
+func (s *Server) toolError(w http.ResponseWriter, err error) {
+	var e *world.Error
+	if errors.As(err, &e) {
+		s.story.ToolError(e.Code)
+	}
+	writeError(w, err)
 }
 
 func writeError(w http.ResponseWriter, err error) {
