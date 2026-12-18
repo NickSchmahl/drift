@@ -29,6 +29,8 @@ const LED_FROM_RIGHT := 6
 const LED_Y := 4
 
 var is_open := false
+## Gesperrt (etwa während ein Menü offen ist), lässt sich das Gerät nicht herausholen.
+var locked := false
 var mode := Mode.SIDE
 var _tween: Tween
 var _scale := 2
@@ -89,7 +91,7 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
+	if key == null or not key.pressed or key.echo or (locked and not is_open):
 		return
 	var mac := OS.get_name() == "macOS"
 	var chord := key.keycode == KEY_T and (key.meta_pressed if mac else key.ctrl_pressed)

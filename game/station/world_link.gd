@@ -5,10 +5,14 @@ extends Node
 ## Nachrichten, je eine JSON-Textnachricht:
 ##   {"type": "snapshot", "state": {...}}   beim Verbinden und bei jeder Änderung
 ##   {"type": "log", "entry": {...}}        jeder neue Logbucheintrag, sofort
+##   {"type": "story", "story": {...}}      Stand der Geschichte, beim Verbinden und bei Änderung
+##   {"type": "reset"}                      ein neues Spiel hat begonnen
 ## Die Adresse kommt aus DRIFT_API (wie in der Shell), sonst http://127.0.0.1:8080.
 
 signal snapshot_received(state: Dictionary)
 signal log_received(entry: Dictionary)
+signal story_received(state: Dictionary)
+signal reset_received
 signal connection_changed(connected: bool)
 
 @export var reconnect_delay := 2.0
@@ -67,3 +71,7 @@ func _handle(text: String) -> void:
 			snapshot_received.emit(msg.get("state", {}))
 		"log":
 			log_received.emit(msg.get("entry", {}))
+		"story":
+			story_received.emit(msg.get("story", {}))
+		"reset":
+			reset_received.emit()

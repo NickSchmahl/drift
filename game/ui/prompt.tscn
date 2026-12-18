@@ -1,0 +1,29 @@
+[gd_scene load_steps=2 format=3 uid="uid://crdwx6vbbbm18"]
+
+[ext_resource type="Script" uid="uid://dgrlo5pm4y0aq" path="res://ui/prompt.gd" id="1_prompt"]
+
+[node name="Prompt" type="PanelContainer"]
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("1_prompt")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.827, 0.431, 1)
+horizontal_alignment = 1
+
+[node name="Bar" type="ProgressBar" parent="VBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false

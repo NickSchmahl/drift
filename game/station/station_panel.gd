@@ -3,8 +3,10 @@ extends Control
 ## Stationsansicht mit Anzeigeleiste. Verbindet WorldLink mit der isometrischen Ansicht
 ## und zeigt Uhr, Energie, Sensorwarnung und die letzten Logbucheinträge.
 ## Mausrad oder Pinch über der Ansicht: Zoom (ganzzahlig, damit Pixel scharf bleiben).
+## In der Anzeige stecken auch Aufgabe, MIRAs Stimme und was die Figur gerade tun kann;
+## verdrahtet werden sie in main.gd.
 
-const LOG_LINES := 6
+const LOG_LINES := 4
 const LOG_COLORS := {
 	"hit": "e04848",
 	"sensor_warning": "ffd36e",
@@ -15,6 +17,13 @@ const LOG_COLORS := {
 const MIN_SHRINK := 1
 const MAX_SHRINK := 4
 const PINCH_STEP := 0.25
+## So weit (Bildschirmpixel) rückt die Station nach oben, damit unten Platz für MIRA bleibt.
+const VIEW_LIFT := 60.0
+## Abstand der Aktionsanzeige über dem Kopf der Figur.
+const PROMPT_GAP := 6.0
+
+## Aus, solange ein Fenster über der Station liegt (dann gehört das Mausrad dem Fenster).
+var zoom_enabled := true
 
 var _log: Array[String] = []
 var _blink := 0.0
@@ -35,6 +44,9 @@ var _cover := Rect2()
 @onready var alert_label: Label = %Alert
 @onready var log_label: RichTextLabel = %Log
 @onready var hud: MarginContainer = $Hud
+@onready var objective: ObjectiveBox = %Objective
+@onready var dialogue: MiraDialogue = %Dialogue
+@onready var prompt: ActionPrompt = %Prompt
 
 
 func _ready() -> void:
@@ -43,13 +55,17 @@ func _ready() -> void:
 	link.snapshot_received.connect(_on_snapshot)
 	link.log_received.connect(_on_log)
 	link.connection_changed.connect(_on_connection)
-	var mac := OS.get_name() == "macOS"
-	hint_label.text = "Gehen: WASD · Gerät: F1 / %s" % ("⌘T" if mac else "Strg+Umschalt+T")
+	hint_label.text = "Gerät: %s" % Controls.label("device")
 	_on_connection(false)
+	resized.connect(_apply_cover)
+	_apply_cover.call_deferred()
 
 
 func _process(delta: float) -> void:
 	_blink += delta
+	if prompt.visible:
+		var head := container.position + view.player_head() * container.stretch_shrink
+		prompt.position = (head - Vector2(prompt.size.x / 2.0, prompt.size.y + PROMPT_GAP)).round()
 	if _alert_level > 0:
 		alert_label.modulate.a = (
 			0.55 + 0.45 * absf(sin(_blink * (6.0 if _alert_level > 1 else 3.0)))
@@ -57,6 +73,8 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not zoom_enabled:
+		return
 	var pos := Vector2(-1, -1)
 	var step := 0
 	var button := event as InputEventMouseButton
@@ -98,8 +116,11 @@ func _apply_cover() -> void:
 	if free_width < size.x * 0.25:
 		free_width = size.x
 	var hidden := size.x - free_width
-	view.focus_offset = Vector2(hidden / 2.0 / container.stretch_shrink, 0.0)
+	view.focus_offset = Vector2(hidden / 2.0, VIEW_LIFT) / container.stretch_shrink
 	hud.add_theme_constant_override("margin_right", int(16 + hidden))
+	var inner := free_width - hud.get_theme_constant("margin_left") - 16.0
+	objective.fit_to(inner)
+	dialogue.fit_to(inner)
 	# Bei offenem Gerät ist kein Platz für die Bedienhilfe, und sie wird auch nicht gebraucht.
 	hint_label.visible = hidden == 0.0
 

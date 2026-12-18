@@ -1,0 +1,62 @@
+[gd_scene load_steps=2 format=3 uid="uid://2qgdoyvu5rwh"]
+
+[ext_resource type="Script" uid="uid://c5q5g108uy88i" path="res://ui/logbook.gd" id="1_script"]
+
+[node name="Logbook" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.043, 0.055, 0.102, 0.6)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 80
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 80
+theme_override_constants/margin_bottom = 48
+
+[node name="Panel" type="PanelContainer" parent="Margin"]
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Margin/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Margin/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.373, 0.89, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "LOGBUCH  ·  DRIFT-7"
+
+[node name="Text" type="RichTextLabel" parent="Margin/Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+bbcode_enabled = true
+size_flags_vertical = 3
+focus_mode = 2
+scroll_following = true
+autowrap_mode = 3
+
+[node name="Status" type="Label" parent="Margin/Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.561, 0.627, 0.741, 1)
+theme_override_font_sizes/font_size = 13

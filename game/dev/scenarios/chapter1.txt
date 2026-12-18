@@ -1,0 +1,106 @@
+# Kapitel 1 komplett: neues Spiel übers Menü, dann jede Aufgabe so, wie ein Mensch sie spielt.
+# Braucht den laufenden Stack (scripts/cloud-stack.sh). Dauert etwa vier Minuten.
+# Zeiten: Die Station läuft mit ×30, eine Minute Stationszeit sind zwei echte Sekunden.
+wait 3
+shot 01-menue
+press Down
+press Enter
+wait 1
+shot 02-neues-spiel
+press Enter
+wait 6
+shot 03-ankunft
+
+# Gerät holen, Notiz lesen
+press F1
+wait 2
+type ls\n
+type cat UEBERGABE.md\n
+wait 5
+shot 04-notiz
+press F1
+wait 1
+
+# Schauer in 15 Minuten: Notschild bauen
+press b
+wait 1
+shot 05-bauwerkzeug
+press Enter
+wait 2
+shot 06-notschild
+
+# Der Schauer: im Habitat stehen bleiben und flicken
+wait 24
+shot 07-schauer
+hold e 9
+shot 08-geflickt
+hold e 9
+wait 12
+shot 09-nach-dem-schauer
+
+# Den Schild als Code
+press h
+wait 3
+press F1
+wait 2
+type cat > schild.tf <<'EOF'\nresource "station_shield" "habitat" {\n  name     = "habitat"\n  module   = "mod-1"\n  strength = 80\n}\nEOF\n
+type tofu init -no-color | tail -2\n
+wait 12
+type tofu apply -auto-approve -no-color | tail -3\n
+wait 10
+shot 10-tofu-apply
+
+# Zweiter Schauer: zusehen, dann neu anwenden
+press F1
+wait 34
+shot 11-zweiter-schauer
+press F1
+wait 2
+type tofu apply -auto-approve -no-color | tail -3\n
+wait 10
+shot 12-reapply
+
+# Ins Logbuch von git, dann MIRAs Abgleich
+type git add schild.tf && git commit -q -m "Schild als Code" && git log --oneline\n
+wait 4
+type mira reconcile on\n
+wait 4
+shot 13-abgleich
+press F1
+wait 2
+
+# Zur Koje und schlafen
+hold w 0.4
+wait 1
+shot 14-koje
+press e
+wait 1
+shot 15-schlafen-fragen
+press Enter
+wait 15
+shot 16-nacht
+wait 40
+shot 17-morgen
+
+# Morgenbericht im Logbuch
+press l
+wait 2
+shot 18-logbuch
+press Escape
+wait 6
+
+# Panel übernehmen
+press F1
+wait 2
+type cat > panel.tf <<'EOF'\nresource "station_solar_array" "east" {\n  name     = "east"\n  module   = "mod-1"\n  capacity = 50\n}\nEOF\n
+type tofu import -no-color station_solar_array.east sol-1 | tail -2\n
+wait 12
+shot 19-import
+press F1
+wait 3
+shot 20-kapitel-geschafft
+wait 8
+shot 21-freies-spiel
+press Escape
+wait 1
+shot 22-pause

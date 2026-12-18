@@ -40,6 +40,11 @@ const SMOKE_BELOW := 50
 const ROOM_INNER := 6.5
 const HALF_MODULE := 8.0
 const CORRIDOR_HALF := 1.5
+## Bis hierhin (vom Modulmittelpunkt, in x) steht man vor einer Koje. Die Kojen liegen an der
+## Wand bei x = -8 und reichen bis x = -5 (tools/pixelart/make_sprites.py, bunk).
+const BUNK_REACH := -3.5
+## Vom Fußpunkt der Figur bis knapp über den Kopf (Weltpixel).
+const HEAD_OFFSET := Vector2(0, -20)
 
 ## Verschiebt die Bildmitte, etwa wenn das Handgerät einen Teil verdeckt (Weltpixel).
 var focus_offset := Vector2.ZERO
@@ -415,6 +420,45 @@ func _set_inside(key: String) -> void:
 			cut.visible = k == key
 			sprite.visible = k != key
 	_inside = key
+
+
+# --- Was die Figur gerade erreichen kann --------------------------------------------
+
+
+## Das Modul, in dem die Figur steht (Objekt aus dem Snapshot), sonst ein leeres Dictionary.
+func current_module() -> Dictionary:
+	if _inside.is_empty() or _inside.begins_with("cor:"):
+		return {}
+	var node: Node2D = _nodes.get(_inside)
+	if node == null:
+		return {}
+	var object: Variant = _opt_meta(node, "object")
+	return object if object is Dictionary else {}
+
+
+## Ein Modul und alles, was daran hängt (Schilde, Panels), wie im letzten Snapshot.
+func objects_in(module_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for node: Node2D in _nodes.values():
+		var object: Variant = _opt_meta(node, "object")
+		if object is Dictionary and not object.is_empty():
+			if object.get("id") == module_id or object.get("module_id") == module_id:
+				out.append(object)
+	return out
+
+
+## Wo der Kopf der Figur im Bild der Ansicht liegt (Pixel im SubViewport).
+func player_head() -> Vector2:
+	return get_viewport().get_canvas_transform() * (player.global_position + HEAD_OFFSET)
+
+
+## Ob die Figur in einem Habitat direkt vor den Kojen steht.
+func at_bunk() -> bool:
+	var module := current_module()
+	if module.get("module_kind") != "habitat" or not _rooms.has(_inside):
+		return false
+	var room: Rect2 = _rooms[_inside]
+	return player.world.x - room.get_center().x < BUNK_REACH
 
 
 # --- Treffer ----------------------------------------------------------------

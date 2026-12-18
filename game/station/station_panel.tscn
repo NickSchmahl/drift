@@ -1,8 +1,11 @@
-[gd_scene load_steps=4 format=3 uid="uid://64rm7ogqrlow"]
+[gd_scene load_steps=7 format=3 uid="uid://64rm7ogqrlow"]
 
 [ext_resource type="Script" uid="uid://7jawfxreom6g" path="res://station/station_panel.gd" id="1_panel"]
 [ext_resource type="Script" uid="uid://b5rm2sxxagv1c" path="res://station/world_link.gd" id="2_link"]
 [ext_resource type="Script" uid="uid://jfs3c1nmdmtd" path="res://station/station_view.gd" id="3_view"]
+[ext_resource type="PackedScene" uid="uid://2p3nvattmam8" path="res://story/objective_box.tscn" id="4_objective"]
+[ext_resource type="PackedScene" uid="uid://b6dt1vl7rlg88" path="res://story/mira_dialogue.tscn" id="5_dialogue"]
+[ext_resource type="PackedScene" uid="uid://crdwx6vbbbm18" path="res://ui/prompt.tscn" id="6_prompt"]
 
 [node name="StationPanel" type="Control"]
 clip_contents = true
@@ -142,14 +145,23 @@ text = "…"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+autowrap_mode = 3
 theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 18
+
+[node name="Objective" parent="Hud/VBox" instance=ExtResource("4_objective")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Spacer" type="Control" parent="Hud/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
+
+[node name="Dialogue" parent="Hud/VBox" instance=ExtResource("5_dialogue")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Log" type="RichTextLabel" parent="Hud/VBox"]
 unique_name_in_owner = true
@@ -161,3 +173,7 @@ theme_override_font_sizes/normal_font_size = 14
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
+
+[node name="Prompt" parent="." instance=ExtResource("6_prompt")]
+unique_name_in_owner = true
+layout_mode = 0

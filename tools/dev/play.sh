@@ -18,6 +18,9 @@ size=${PLAY_SIZE:-1280x720}
 
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
+# Erst importieren: Neue Skripte mit class_name kennt Godot sonst nicht (der Editor täte das
+# beim Öffnen). Godot stürzt beim Beenden des Imports ab (Exit 134), der Import ist trotzdem fertig.
+"$godot" --headless --path "$root/game" --import >/dev/null 2>&1 || true
 cmd=("$godot" --path "$root/game" --rendering-method gl_compatibility --resolution "$size"
   -s res://dev/drive.gd -- "$scenario" "$out")
 if [ -z "${DISPLAY:-}" ] && [ "$(uname)" = Linux ]; then

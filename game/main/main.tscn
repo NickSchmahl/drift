@@ -1,8 +1,18 @@
-[gd_scene load_steps=4 format=3 uid="uid://1565qyxkbrh6"]
+[gd_scene load_steps=15 format=3 uid="uid://1565qyxkbrh6"]
 
 [ext_resource type="Script" uid="uid://dsta0h8wkhwre" path="res://main/main.gd" id="0_main"]
 [ext_resource type="PackedScene" uid="uid://64rm7ogqrlow" path="res://station/station_panel.tscn" id="1_station"]
 [ext_resource type="PackedScene" uid="uid://cddvtlqwqiurx" path="res://device/device.tscn" id="2_device"]
+[ext_resource type="Theme" uid="uid://5fs55www3xix" path="res://ui/theme.tres" id="3_theme"]
+[ext_resource type="PackedScene" uid="uid://c66osg64gdikl" path="res://ui/sleep_overlay.tscn" id="4_sleep"]
+[ext_resource type="Script" uid="uid://4si53k1advcc" path="res://station/world_api.gd" id="5_api"]
+[ext_resource type="Script" uid="uid://cusie47atn6fq" path="res://station/interactions.gd" id="6_interactions"]
+[ext_resource type="Script" uid="uid://q0igr34rbdkf" path="res://ui/banner.gd" id="7_banner"]
+[ext_resource type="PackedScene" uid="uid://dxoq1thm6c8uv" path="res://ui/build_menu.tscn" id="8_build"]
+[ext_resource type="PackedScene" uid="uid://2qgdoyvu5rwh" path="res://ui/logbook.tscn" id="9_logbook"]
+[ext_resource type="PackedScene" uid="uid://nnwv3owytds" path="res://ui/game_menu.tscn" id="10_menu"]
+[ext_resource type="PackedScene" uid="uid://bsh0othuw1aft" path="res://ui/confirm.tscn" id="11_confirm"]
+[ext_resource type="PackedScene" uid="uid://vjugmna5tje7" path="res://ui/chapter_card.tscn" id="12_card"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -11,6 +21,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("3_theme")
 script = ExtResource("0_main")
 
 [node name="Background" type="ColorRect" parent="."]
@@ -25,5 +36,56 @@ color = Color(0.043, 0.055, 0.102, 1)
 [node name="StationPanel" parent="." instance=ExtResource("1_station")]
 layout_mode = 1
 
+[node name="SleepOverlay" parent="." instance=ExtResource("4_sleep")]
+layout_mode = 1
+
 [node name="Device" parent="." instance=ExtResource("2_device")]
 layout_mode = 1
+
+[node name="Ui" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Banner" type="Label" parent="Ui"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 96.0
+offset_bottom = 136.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.043, 0.055, 0.102, 1)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+script = ExtResource("7_banner")
+
+[node name="BuildMenu" parent="Ui" instance=ExtResource("8_build")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="Logbook" parent="Ui" instance=ExtResource("9_logbook")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="ChapterCard" parent="Ui" instance=ExtResource("12_card")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="Menu" parent="Ui" instance=ExtResource("10_menu")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="Confirm" parent="Ui" instance=ExtResource("11_confirm")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="WorldApi" type="Node" parent="."]
+script = ExtResource("5_api")
+
+[node name="Interactions" type="Node" parent="."]
+script = ExtResource("6_interactions")

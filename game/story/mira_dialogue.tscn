@@ -1,0 +1,51 @@
+[gd_scene load_steps=2 format=3 uid="uid://b6dt1vl7rlg88"]
+
+[ext_resource type="Script" uid="uid://oqn66bb1xa5b" path="res://story/mira_dialogue.gd" id="1_dialogue"]
+
+[node name="Dialogue" type="PanelContainer"]
+size_flags_horizontal = 0
+theme_type_variation = &"MiraPanel"
+script = ExtResource("1_dialogue")
+max_width = 600.0
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Speaker" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.373, 0.89, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "MIRA"
+
+[node name="History" type="RichTextLabel" parent="VBox"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 1, 1, 0.5)
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 14
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="Text" type="RichTextLabel" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="More" type="Label" parent="VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.353, 0.392, 0.533, 1)
+theme_override_font_sizes/font_size = 12
+text = "Klick: weiter"
+horizontal_alignment = 2
