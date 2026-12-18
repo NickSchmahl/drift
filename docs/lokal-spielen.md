@@ -204,3 +204,11 @@ python3 tools/pixelart/drift_style_test.py docs/stiltest.png
 ## Rückmeldung an Claude
 
 Am meisten hilft ein Screenshot plus ein Satz, was sich falsch anfühlt. Bei Fehlern die Ausgabe aus Godots Bereich „Ausgabe“ bzw. „Debugger“ kopieren. Alles davon kannst du direkt in die Cloud-Session schicken.
+
+Claude spielt seit dem 18.12.2026 auch selbst: In der Cloud gibt es Godot 4.8, und `tools/dev/play.sh` spielt einen Ablauf aus `game/dev/scenarios/` ab (Tasten, Laufen, Tippen in der Bordkonsole, Screenshots). Was das nicht abdeckt, sind macOS-Eigenheiten (Option-Taste, Retina-Schärfe, Trackpad); dafür bleibt dein Test lokal wichtig.
+
+Lokal geht das auch, wenn du einen Ablauf nachstellen willst (Godot öffnet dann ein normales Fenster):
+
+```bash
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot tools/dev/play.sh game/dev/scenarios/tour.txt
+```

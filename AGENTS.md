@@ -35,21 +35,24 @@ Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNG
 - Vor größeren Entscheidungen kurz fragen, kleine Dinge selbst entscheiden und nennen.
 - Agentisch arbeiten: selbstständig umsetzen, direkt auf `main` committen und pushen. Kleine, in sich lauffähige Commits.
 - Commit-Messages auf Deutsch, **ohne** `Co-Authored-By`- oder andere Attributionszeilen.
-- Nichts als getestet behaupten, was nicht wirklich ausgeführt wurde. Was in der Cloud nicht prüfbar ist (z. B. die Godot-Oberfläche), ehrlich sagen und Schritte für den lokalen Test angeben.
+- Nichts als getestet behaupten, was nicht wirklich ausgeführt wurde. Was in der Cloud nicht prüfbar ist (macOS-Eigenheiten wie Option-Taste, Retina-Schärfe, Trackpad-Gesten), ehrlich sagen und Schritte für den lokalen Test angeben.
 
 ## Cloud-Umgebung
 
 - Werkzeuge kommen aus dem Setup-Skript der Cloud-Umgebung „drift“; eine Kopie liegt in `scripts/cloud-setup.sh`. Wer dort etwas ändert, ändert beides.
-- Vorhanden: `go`, `python3`, `git`, `vim`, `docker`, `tofu`, `kubectl`, `kind`, `socat`, `sqlite3`, `gdlint`/`gdformat`/`gdparse` (gdtoolkit).
+- Vorhanden: `go`, `python3`, `git`, `vim`, `docker`, `tofu`, `kubectl`, `kind`, `socat`, `sqlite3`, `gdlint`/`gdformat`/`gdparse` (gdtoolkit), `godot` 4.8, `xvfb-run`.
 - Erlaubter Zusatz-Host: `pkg-containers.githubusercontent.com` (Image-Daten von ghcr.io).
 - Der Docker-Dienst läuft nicht von selbst. Bei Bedarf starten: `scripts/start-docker.sh`.
 - Docker-Builds brauchen wegen des Proxys `--network host` und das CA-Bundle `/root/.ccr/ca-bundle.crt` (siehe `/root/.ccr/README.md`).
-- **Kein Godot** in der Cloud: Godot-Binaries gibt es nur als GitHub-Release, und Release-Downloads fremder Repos sind hier gesperrt. Godot-Dateien werden ohne Editor geschrieben; prüfen kann Nick lokal (`docs/lokal-spielen.md`).
-  - GDScript immer mit `gdparse` und `gdlint` prüfen, bevor es committet wird.
+- **Godot 4.8 läuft in der Cloud** (`godot`, aus dem Setup-Skript, mit GodotXterm). Kein Bildschirm: Spiel unter Xvfb mit Software-Rendering (`gl_compatibility`).
+  - **Selbst durchspielen:** `tools/dev/play.sh [ablauf.txt] [ausgabe]` startet das Spiel, arbeitet einen Ablauf ab (`game/dev/drive.gd`: `wait`, `press`, `hold`, `type`, `shot`, `click`, `size`) und legt Screenshots und `godot.log` ab, standardmäßig nach `.play/`. Vorher den Stack starten: `scripts/cloud-stack.sh` (Docker, Images durch den Proxy bauen, `docker compose up`). Beispiel: `game/dev/scenarios/tour.txt`.
+  - Nach Änderungen am Spiel: Ablauf spielen, Screenshots ansehen, `godot.log` auf `ERROR`/`SCRIPT ERROR` prüfen (ALSA- und Audio-Meldungen sind in der Cloud normal).
+  - `godot --headless --import` stürzt beim Beenden ab (Exit 134), der Import ist dann aber vollständig.
+  - GDScript trotzdem mit `gdparse` und `gdlint` prüfen, bevor es committet wird.
   - Szenen (`.tscn`) und Skripte bekommen beim Anlegen eine UID (`tools/dev/godot_uid.py`, für Skripte als `.gd.uid`-Datei), damit Godot beim Öffnen nichts umschreibt.
   - Quelltext von Godot oder GodotXterm zum Nachschlagen: `git clone --depth 1` (funktioniert).
 - **`kind` startet hier keinen Cluster:** Der Container nutzt cgroup v1, das Kubelet aktueller Kubernetes-Versionen bricht darauf ab (auch mit `failCgroupV1: false`). Offen, bis Ebene 2 dran ist.
-- GitHub: Öffentliche Repos lassen sich per `git clone` lesen, ihre Release-Downloads und die API aber nicht.
+- GitHub: Öffentliche Repos lassen sich per `git clone` lesen, Release-Downloads funktionieren (Stand 18.12.2026), die API für fremde Repos nicht.
 
 ## Tests
 
