@@ -34,7 +34,7 @@ Ziel: Das Terminal im Spiel spricht mit einer echten Shell im Container.
 - Logbuch als Tabelle; jeder Treffer, Ausfall und Wiederaufbau wird ein Eintrag.
 - Tests in Go für Tick, Seed-Determinismus und Energieprüfung.
 - **Stand:** gebaut und getestet (`go test -race ./...`: Welt, Speicherung mit Neustart, HTTP, WebSocket). Läuft per Compose zusammen mit der Shell; die Shell erreicht die API unter `$DRIFT_API`. Beschreibung in [`world-api/README.md`](../world-api/README.md).
-- **Beobachtung aus einem Probelauf:** Mit der Startabstimmung kommen pro Nacht 7 Schauer mit rund 35 Einschlägen. Ohne Automatisierung sind Schild und Panel nach zwei Schauern weg. Das trägt die Geschichte des Prototyps, ist aber eher zu hart. Abstimmen in M5.
+- **Beobachtung aus einem Probelauf:** Mit der Startabstimmung kommen pro Nacht 7 Schauer mit rund 35 Einschlägen. Ohne Automatisierung sind Schild und Panel nach zwei Schauern weg. Das trägt die Geschichte des Prototyps, ist aber eher zu hart. In M5 abgestimmt (siehe dort).
 
 ### M3 – Provider `drift/station` ✅
 
@@ -59,11 +59,19 @@ Ziel: Das Terminal im Spiel spricht mit einer echten Shell im Container.
 - **Vorerst im Client:** Wo die Figur steht, weiß nur das Spiel. Sobald Orte für Aufgaben zählen (an einer Konsole stehen, etwas reparieren), muss die Position zur Welt-API.
 - **`exit`** in der Shell steckt das Gerät weg.
 
-### M5 – Prototyp „Der erste Schild“
+### M5 – Prototyp „Der erste Schild“ ✅ (Spieltest offen)
 
 Die sechs Schritte aus dem Konzept: Klickbau-Provisorium, Treffer, von Hand flicken, Schild als Code, Abgleich-Loop der Stations-KI, Schlafphase mit Logbuch am Morgen.
 
 **Erfolgskriterium:** Die Schlafphase fühlt sich nach Belohnung an, und man will danach freiwillig ein zweites Objekt als Code anlegen. Danach: Spieltest durch Nick, Entscheidung, ob die Kernschleife trägt.
+
+- **Stand (18.12.2026): gebaut, Spieltest durch Nick offen.** Kapitel 1 „Der erste Schild“ ist in 13 Aufgaben spielbar: Ankunft, Übergabenotiz lesen, Notschild mit dem Bauwerkzeug, erster Schauer mit Flicken, Schild als Code, zweiter Schauer, neu anwenden, `git commit`, MIRAs Abgleich einschalten, Schlafen, Nacht, Morgenbericht im Logbuch, Panel per `tofu import` übernehmen. Danach freies Spiel mit zufälligen Schauern.
+- **Welt-API:** Story-Engine mit Aufgaben, MIRAs Texten und gestuften Hinweisen (Frage, Werkzeug, Erklärung, nie die Lösung) plus Hinweisen zur Lage (z. B. „`tofu init` fehlt“, Energiefehler). Tagsüber nur geskriptete Schauer, nachts die mit Seed. MIRAs Abgleich ist erst nach dem ersten Commit freigeschaltet; nachts wartet die Uhr, bis er nachgebaut hat. Neues Spiel über `POST /v1/game/new`.
+- **Shell:** Übergabenotiz und `main.tf` von MIRA im Arbeitsordner, `mira` (help, status, hint, reconcile, log), der Abgleich als lesbares Skript `mira-reconciler`, das nur Committetes anwendet. Die Shell meldet jeden Befehl mit Exit-Code an die Welt-API, daraus kommen die Hinweise.
+- **Spiel:** Hauptmenü und Pause (Esc, hält die Stationszeit an), Aufgabenbox, MIRA im Dialogkasten, Hinweis mit H, Flicken (E halten), Bauwerkzeug (B), Koje (E), Schlafphase, Logbuch (L), Abschlusskarte mit Rückblick.
+- **Geprüft in der Cloud:** Go-Tests, `provider/test-e2e.sh`, `shell/test.sh` (21/21), `shell/test_story.py` (das Kapitel über die echte Konsole) und das ganze Kapitel in Godot mit `tools/dev/play.sh game/dev/scenarios/chapter1.txt`, Screenshots angesehen. **Nicht** geprüft: macOS (Tasten, Retina, Trackpad) und wie es sich für einen Menschen anfühlt.
+- **Abstimmung:** Erster Schauer 5 Treffer (der letzte zerstört jeden Notschild), zweiter 3. Nachts im Probelauf 23 Einschläge, Schild dreimal gefallen, dreimal von MIRA neu gebaut, Panel überlebt.
+- **Bekannt:** Im freien Spiel kann ein beschädigtes Panel so wenig Strom liefern, dass MIRA den Schild nicht mehr bauen kann. Von Hand flicken (E im Habitat) hilft. Ob das eine gute Lektion oder Frust ist, zeigt der Spieltest.
 
 ### M6 – Laufbahn und Bevölkerung (Prototyp 2)
 

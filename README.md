@@ -25,7 +25,7 @@ Privates Lern- und Spaßprojekt.
 
 ## Stand
 
-M1 bis M4 stehen: Die Bordkonsole verbindet ein Terminal im Spiel mit einer echten Shell im Container, die Welt-API lässt die Station mit Meteoritenschauern, Energie, Schlafphase und Logbuch laufen, mit dem Provider `drift/station` baut man sie per `tofu apply`, und im Spiel sieht man sie als isometrische Pixel-Art neben der Konsole. Als Nächstes kommt M5, der Prototyp „Der erste Schild“. Ausprobieren: [Lokal spielen](docs/lokal-spielen.md).
+M1 bis M5 stehen: Die Bordkonsole verbindet ein Terminal im Spiel mit einer echten Shell im Container, die Welt-API lässt die Station mit Meteoritenschauern, Energie, Schlafphase und Logbuch laufen, mit dem Provider `drift/station` baut man sie per `tofu apply`, und im Spiel sieht man sie als isometrische Pixel-Art. M5 ist gebaut: Kapitel 1 „Der erste Schild“ mit Menü, Aufgaben, der Stations-KI MIRA, Hinweisen, Bauen, Flicken, Schlafen und Logbuch. Als Nächstes: Spieltest, dann M6. Ausprobieren: [Lokal spielen](docs/lokal-spielen.md).
 
 ## Stiltest neu rendern
 

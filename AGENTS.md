@@ -60,3 +60,4 @@ Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNG
 - Provider: `provider/test-e2e.sh` (echtes `tofu` gegen echte Welt-API, ohne Netz).
 - Shell der Bordkonsole: `shell/test.sh` baut den Container, startet ihn auf Testports und prüft Handshake, Größenänderung, Farben, Einfügen, `vim`, Werkzeuge (auch `nano`) und `tofu init` mit `drift/station` über TCP, genau wie das Spiel. Der Build braucht den benannten Kontext `provider-src` (macht `test.sh` und `compose.yaml`).
 - Story ohne Godot: `python3 shell/test_story.py` spielt Kapitel 1 über die echte Konsole und die Welt-API durch (Stack muss laufen, startet ein neues Spiel).
+- Story im Spiel: `tools/dev/play.sh game/dev/scenarios/chapter1.txt` spielt Kapitel 1 in Godot durch (etwa vier Minuten, startet ein neues Spiel über das Menü). Screenshots ansehen, `godot.log` prüfen.

@@ -51,7 +51,7 @@ Alle Antworten sind JSON. Fehler kommen als `{"error": {"code", "summary", "deta
 | `POST /v1/sim/sleep` | Schlafphase, optional `{"hours": 8}` |
 | `GET /v1/logbook?after=&limit=` | Logbuch ab einer ID |
 | `GET /v1/ws` | WebSocket für das Spiel |
-| `GET /v1/story` | Kapitel, Schritt, Aufgabe, Dialog, verbleibende Hinweise |
+| `GET /v1/story` | Kapitel, Schritt, Aufgabe, Dialog, verbleibende Hinweise; nach dem Kapitel `recap` (was man gelernt hat) |
 | `POST /v1/story/signal` | Fakt, den nur das Spiel sieht: `{"name": "device_opened"}` oder `logbook_opened` |
 | `POST /v1/story/hint` | nächster Hinweis (passend zur Lage, sonst gestuft: Frage, Werkzeug, Erklärung) |
 | `POST /v1/shell/commands` | Befehlszeile aus der Shell: `{"command", "exit", "cwd"}` |

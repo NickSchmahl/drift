@@ -4,7 +4,7 @@ Claude arbeitet in Cloud-Sessions und pusht direkt auf `main`. Auf deinem Rechne
 
 ## Stand heute
 
-M1 bis M4 sind da. Das Fenster zeigt die Station in isometrischer Pixel-Art. Die Bordkonsole ist ein Handgerät, das du mit F1 (macOS auch ⌘T) herausholst und wieder wegsteckst. Darin läuft eine echte Shell. Was du dort mit `tofu` baust, erscheint in der Station. Treffer, Provisorien und Schäden sieht man. Eine Spielführung gibt es noch nicht, die kommt mit M5.
+M1 bis M5 sind da: Kapitel 1 „Der erste Schild“ ist spielbar, mit Menü, Aufgaben, MIRA als Stations-KI, Hinweisen, Bauen, Flicken, Schlafen und Logbuch. Wie es geht, steht gleich unten unter „Kapitel 1 spielen“.
 
 ## Einmalig einrichten
 
@@ -39,6 +39,34 @@ tools/dev/follow-main.sh
 Das Skript holt alle 20 Sekunden den neuesten Stand von `main` und zeigt die neuen Commits an. Hast du selbst etwas geändert, wartet es, statt etwas zu überschreiben.
 
 Godot merkt geänderte Dateien, sobald das Editorfenster wieder den Fokus bekommt: Skripte werden neu geladen, Bilder neu importiert, bei offenen Szenen fragt Godot nach. Gestartet wird das Spiel mit dem **Play-Knopf ▶ oben rechts** im Editor. Tastenkürzel: **F5** unter Windows und Linux, **Cmd+B** unter macOS (dort macht F5 nichts).
+
+## Kapitel 1 spielen (M5)
+
+Nach einem Pull, der Welt-API oder Shell ändert, die Container neu bauen:
+
+```bash
+docker compose up -d --build
+```
+
+Dann in Godot ▶ (macOS: Cmd+B). Es erscheint das Menü über der Station; solange es offen ist, steht die Stationszeit. **Spiel starten** setzt ein laufendes Spiel fort, **Neues Spiel** fängt von vorn an (die Station wird zurückgesetzt, dein alter Arbeitsordner landet in der Shell unter `~/archiv`). Bei einem alten Spielstand von vor M5 bitte einmal *Neues Spiel*.
+
+Oben links steht die Aufgabe, unten links spricht MIRA, die Stations-KI. Ein Klick auf ihren Kasten zeigt den Text sofort ganz bzw. springt weiter.
+
+| Taste | Was |
+|---|---|
+| WASD | gehen |
+| F1, macOS auch ⌘T | Gerät (Shell) holen und wegstecken |
+| F2, macOS auch ⌘⇧T | Gerät an der Seite oder im Vollbild |
+| E gedrückt halten | im Modul das schwächste Teil flicken |
+| E vor der Koje | schlafen gehen (Kojen: Habitat, Wand links hinten) |
+| B | Bauwerkzeug: Notschild ans Modul schweißen |
+| H | Hinweis von MIRA, beim nächsten Druck genauer |
+| L | Logbuch der Station |
+| Esc | Menü und Fenster schließen (im Gerät gehört Esc der Shell) |
+
+In der Shell hilft `mira help`. Ungefähre Dauer des Kapitels: 20 bis 40 Minuten, je nachdem, wie viel du ausprobierst. Danach kommt eine Abschlusskarte, und das freie Spiel beginnt (Schauer auch tagsüber).
+
+**Bitte prüfen und zurückmelden:** Weißt du immer, was als Nächstes zu tun ist? Sind die Hinweise zu deutlich oder zu vage? Ist der erste Schauer zu hektisch? Fühlt sich der Morgen nach der Nacht wie eine Belohnung an (das Erfolgskriterium aus dem Konzept)? Liest sich MIRA gut, oder redet sie zu viel? Klappen E, B, H und L auf deiner Tastatur?
 
 ## Bordkonsole starten (M1)
 
@@ -136,7 +164,7 @@ Zum Ausprobieren, in der Konsole:
 curl -s -X POST $DRIFT_API/v1/sim -d '{"speed": 600}'
 ```
 
-Damit kommt der erste Schauer nach etwa zwei Sekunden Echtzeit. Zurück auf normal mit `{"speed": 30}`. Eine ganze Nacht im Zeitraffer: `curl -s -X POST $DRIFT_API/v1/sim/sleep`. Dabei kommen die Einschläge sehr dicht.
+Im freien Spiel (nach Kapitel 1) kommt damit der nächste Schauer nach etwa zwei Sekunden Echtzeit; während des Kapitels kommen tagsüber nur die Schauer der Geschichte. Zurück auf normal mit `{"speed": 30}`. Eine ganze Nacht im Zeitraffer: `curl -s -X POST $DRIFT_API/v1/sim/sleep`. Dabei kommen die Einschläge sehr dicht.
 
 Beim ersten Öffnen nach dem Pull importiert Godot die neuen Bilder aus `game/assets/sprites/`. Die dabei entstehenden `.import`-Dateien sind absichtlich nicht im Repo.
 
