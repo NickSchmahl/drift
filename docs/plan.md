@@ -82,6 +82,8 @@ Siehe den Abschnitt unten. Erst nach M5, weil es auf der Kernschleife aufbaut.
 
 Ebene 2 (Kubernetes), Hinweissystem, Achievements, Szenario-Format, weitere Decks. Reihenfolge wird nach M5/M6 neu geplant.
 
+Vorschlag vom 21.12.2026: [`tofu-alles.md`](tofu-alles.md) plant, wie das Spiel jede Blockart und jedes wichtige Werkzeug von OpenTofu 1.13 einmal sinnvoll benutzen lässt (Kapitel 3 bis 9, Feldhandbuch, Forschungsaufträge, neue Erfolge).
+
 ## Neue Ideen: Laufbahn statt Heldenstart
 
 Ideen von Nick vom 17.12.2026, hier als Vorschlag ausformuliert. Noch nicht festgelegt.
