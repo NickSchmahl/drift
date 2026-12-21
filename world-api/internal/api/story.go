@@ -12,6 +12,7 @@ func (s *Server) storyRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /v1/story", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, s.story.State()) })
 	m.HandleFunc("POST /v1/story/signal", s.signal)
 	m.HandleFunc("POST /v1/story/hint", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, s.story.Hint()) })
+	m.HandleFunc("GET /v1/handbook", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, s.story.Handbook()) })
 	m.HandleFunc("POST /v1/shell/commands", s.shellCommand)
 	m.HandleFunc("GET /v1/reconcile", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, s.world.Snapshot().Reconcile) })
 	m.HandleFunc("POST /v1/reconcile", s.setReconcile)

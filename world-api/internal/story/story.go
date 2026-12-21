@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/NickSchmahl/drift/world-api/internal/coderead"
 	"github.com/NickSchmahl/drift/world-api/internal/world"
 )
 
@@ -47,6 +48,8 @@ type State struct {
 	Next string `json:"next,omitempty"`
 	// Achievements lists every achievement and whether it is unlocked.
 	Achievements []Achievement `json:"achievements"`
+	// Handbook counts the field handbook's pages. The pages themselves come from /v1/handbook.
+	Handbook HandbookSummary `json:"handbook"`
 }
 
 // progress is the persisted part of the story.
@@ -70,10 +73,14 @@ type progress struct {
 	// Achieved holds the unlocked achievements, Counts what they count (repairs, calm nights, ...).
 	Achieved map[string]bool `json:"achieved,omitempty"`
 	Counts   map[string]int  `json:"counts,omitempty"`
+	// Pages holds the unlocked handbook pages with the example that unlocked them.
+	Pages    map[string]coderead.Example `json:"pages,omitempty"`
+	LastPage string                      `json:"last_page,omitempty"`
 }
 
 func newProgress() progress {
-	return progress{Seen: map[string]bool{}, Ever: map[string]bool{}, Achieved: map[string]bool{}, Counts: map[string]int{}}
+	return progress{Seen: map[string]bool{}, Ever: map[string]bool{}, Achieved: map[string]bool{}, Counts: map[string]int{},
+		Pages: map[string]coderead.Example{}}
 }
 
 // Engine runs one chapter. All changes happen on its own goroutine, fed by a queue: the world calls
@@ -108,6 +115,9 @@ func New(w *world.World, store Store, saved []byte) (*Engine, error) {
 	}
 	if e.p.Achieved == nil || e.p.Counts == nil {
 		e.p.Achieved, e.p.Counts = map[string]bool{}, map[string]int{}
+	}
+	if e.p.Pages == nil {
+		e.p.Pages = map[string]coderead.Example{}
 	}
 	e.p.Chapter = min(max(e.p.Chapter, 0), len(e.chapters)-1)
 	e.p.Step = min(e.p.Step, len(e.chapter().steps)-1)
@@ -214,6 +224,7 @@ func (e *Engine) Command(c Command) {
 			e.learn(f)
 		}
 		e.achievementsFromCommand(c, facts)
+		e.tofuCalls(c)
 	})
 }
 
@@ -383,6 +394,7 @@ func (e *Engine) publish() {
 		Complete:  e.p.Complete,
 
 		Achievements: e.achievements(),
+		Handbook:     e.handbookSummary(),
 	}
 	if st.Complete {
 		st.Objective = ch.freePlay
@@ -408,7 +420,8 @@ func (e *Engine) publish() {
 func sameState(a, b State) bool {
 	return a.Chapter == b.Chapter && a.Step == b.Step && a.Index == b.Index && a.Total == b.Total &&
 		a.Objective == b.Objective && a.HintsLeft == b.HintsLeft && a.Complete == b.Complete &&
-		a.Next == b.Next && len(a.Messages) == len(b.Messages) && unlocked(a) == unlocked(b)
+		a.Next == b.Next && len(a.Messages) == len(b.Messages) && unlocked(a) == unlocked(b) &&
+		a.Handbook == b.Handbook
 }
 
 func unlocked(s State) int {

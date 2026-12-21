@@ -11,6 +11,9 @@ type Command struct {
 	Line string `json:"command"`
 	Exit int    `json:"exit"`
 	Cwd  string `json:"cwd,omitempty"`
+	// Config holds the OpenTofu files of the directory tofu ran in (path relative to it, content),
+	// sent by the shell after tofu commands. See package coderead.
+	Config map[string]string `json:"config,omitempty"`
 }
 
 // Fact names. The story only reasons about these, never about raw text.

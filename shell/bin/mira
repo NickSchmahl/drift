@@ -14,6 +14,8 @@ mira – Stations-KI der Drift-7
   mira reconcile on    Abgleich einschalten: Ich wende committeten Code an, wenn etwas fehlt
   mira reconcile off   Abgleich ausschalten
   mira log             Protokoll meines Abgleichs (die echte Ausgabe von tofu)
+  mira handbuch        Feldhandbuch: was du von OpenTofu schon benutzt hast
+  mira handbuch SEITE  eine Seite, z. B. mira handbuch moved
   mira help            diese Hilfe
 
 Mein Abgleich ist ein Skript, kein Zauber: cat "$(which mira-reconciler)"
@@ -54,6 +56,31 @@ status() {
   ' <<<"$rec"
 }
 
+handbook() {
+  local book
+  book=$(get /v1/handbook) || { echo "mira: Welt-API nicht erreichbar ($api)." >&2; exit 1; }
+  if [ -z "${1:-}" ]; then
+    jq -r '
+      "Feldhandbuch · \(.unlocked) von \(.total) Seiten",
+      (.groups[] | "", "\(.title) (\(.unlocked)/\(.pages | length))",
+        (.pages[] | if .unlocked then "  ✓ \(.title)  [\(.id)]" else "  · \(.question)  [\(.id)]" end)),
+      "", "Nicht auf der Station:", (.outside[] | "  – \(.title): \(.question)"),
+      "", "Eine Seite lesen: mira handbuch ID"
+    ' <<<"$book" | fold -s -w "${COLUMNS:-80}"
+    return
+  fi
+  jq -r --arg id "$1" '
+    [.groups[].pages[] | select(.id == $id or (.title | ascii_downcase) == ($id | ascii_downcase))] | first //
+      error("Keine Seite \($id). Liste: mira handbuch") |
+    if .unlocked then
+      "\(.title)", "", .question, "", .text,
+      (if .example then "", "Aus deinem Code\(if .example.file != "" then " (\(.example.file):\(.example.line))" else "" end):", "", .example.code else empty end)
+    else
+      "\(.title) · noch nicht benutzt", "", .question
+    end
+  ' <<<"$book" 2>&1 | sed 's/^jq: error (at <stdin>:[0-9]*): //' | fold -s -w "${COLUMNS:-80}"
+}
+
 case "${1:-help}" in
   status) status ;;
   hint) post /v1/story/hint | jq -r '"MIRA: " + .text' | keys | fold -s -w "${COLUMNS:-80}" ;;
@@ -66,6 +93,7 @@ case "${1:-help}" in
     esac ;;
   log)
     if [ -f "$log" ]; then tail -n "${2:-40}" "$log"; else echo "Noch kein Abgleich gelaufen."; fi ;;
+  handbuch | handbook) handbook "${2:-}" ;;
   help | -h | --help) usage ;;
   *) echo "mira: unbekannter Befehl ${1}" >&2; usage >&2; exit 2 ;;
 esac

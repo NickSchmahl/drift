@@ -119,6 +119,7 @@ func _on_story(state: Dictionary) -> void:
 	)
 	if not _story.is_empty():
 		_announce_achievements(_story.get("achievements", []), state.get("achievements", []))
+		_announce_pages(_story.get("handbook", {}), state.get("handbook", {}))
 	_story = state
 	menu.set_achievements(state.get("achievements", []))
 	if begins:
@@ -143,6 +144,17 @@ func _announce_achievements(before: Array, now: Array) -> void:
 			var kind := Banner.Kind.ANTI if anti else Banner.Kind.ACHIEVEMENT
 			banner.show_text("Erfolg: " + str(a.get("title", "")), kind)
 			Sfx.play("explode" if anti else "milestone", -6.0)
+
+
+## Neue Seiten im Feldhandbuch: eine mit Namen, mehrere als Zahl.
+func _announce_pages(before: Dictionary, now: Dictionary) -> void:
+	var added := int(now.get("unlocked", 0)) - int(before.get("unlocked", 0))
+	if added <= 0:
+		return
+	var text := "Feldhandbuch: " + str(now.get("latest", ""))
+	if added > 1:
+		text = "Feldhandbuch: %d neue Seiten" % added
+	banner.show_text(text + "  (%s)" % Controls.label("log"))
 
 
 func _on_reset() -> void:

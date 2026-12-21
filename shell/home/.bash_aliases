@@ -30,7 +30,19 @@ __drift_report() {
   line=${line#"${line%%[![:space:]]*}"}
   if [ -n "$n" ] && [ "$n" != "$__drift_hist" ]; then
     __drift_hist=$n
-    (jq -nc --arg c "$line" --argjson e "$failed" --arg d "$PWD" '{command: $c, exit: $e, cwd: $d}' |
+    # Nach tofu-Befehlen gehen die OpenTofu-Dateien des Ordners mit (drift-config), damit MIRA
+    # sieht, was du benutzt. Mit -chdir=ordner die Dateien von dort.
+    local dir=
+    if [[ $line =~ (^|[^[:alnum:]_-])tofu([[:space:]]|$) ]]; then
+      dir=$PWD
+      if [[ $line =~ -chdir=([^[:space:]\;\&\|]+) ]]; then
+        dir=${BASH_REMATCH[1]}
+        [[ $dir == /* ]] || dir=$PWD/$dir
+      fi
+    fi
+    ({ if [ -n "$dir" ]; then drift-config "$dir"; else echo '{}'; fi; } |
+      jq -c --arg c "$line" --argjson e "$failed" --arg d "$PWD" \
+        '{command: $c, exit: $e, cwd: $d} + (if . == {} then {} else {config: .} end)' |
       curl -fsS -m 2 -o /dev/null -H 'Content-Type: application/json' --data-binary @- \
         "${DRIFT_API:-http://world-api:8080}/v1/shell/commands" &) 2>/dev/null
   fi

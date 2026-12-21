@@ -54,7 +54,8 @@ Alle Antworten sind JSON. Fehler kommen als `{"error": {"code", "summary", "deta
 | `GET /v1/story` | Kapitel, Schritt, Aufgabe, Dialog, verbleibende Hinweise; nach dem Kapitel `recap` (was man gelernt hat) |
 | `POST /v1/story/signal` | Fakt, den nur das Spiel sieht: `{"name": "device_opened"}` oder `logbook_opened` |
 | `POST /v1/story/hint` | nächster Hinweis (passend zur Lage, sonst gestuft: Frage, Werkzeug, Erklärung) |
-| `POST /v1/shell/commands` | Befehlszeile aus der Shell: `{"command", "exit", "cwd"}` |
+| `POST /v1/shell/commands` | Befehlszeile aus der Shell: `{"command", "exit", "cwd", "config"}`. Nach `tofu`-Befehlen enthält `config` die OpenTofu-Dateien des Ordners (Pfad → Inhalt); der Codeleser (`internal/coderead`) erkennt daraus, welche Teile von OpenTofu benutzt werden |
+| `GET /v1/handbook` | Feldhandbuch: Seiten nach Gruppen, freigeschaltete mit Erklärung und Beispiel aus dem eigenen Code. Eine Seite zählt erst, wenn tofu damit erfolgreich lief |
 | `GET, POST /v1/reconcile` | Abgleich lesen, `{"enabled": true}` setzen |
 | `POST /v1/reconcile/heartbeat` | Herzschlag des Abgleich-Skripts mit `{"clean", "commits", "head"}`; Antwort mit Schalter, `pending` und `game` |
 | `POST /v1/reconcile/runs` | Ergebnis eines Laufs: `{"ok", "skipped", "added", "changed", "destroyed", "message"}` |

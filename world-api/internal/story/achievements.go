@@ -50,6 +50,32 @@ var achievementDefs = []achievementDef{
 	{id: "redundant", title: "Redundanz", text: fmt.Sprintf("%d Solarpanels an einem Modul.", redundantPanels)},
 	{id: "behind_scenes", title: "Hinter den Kulissen", text: "MIRAs Abgleich-Skript gelesen.", hidden: true},
 	{id: "clickops_baron", title: "ClickOps-Baron", text: fmt.Sprintf("%d Provisorien verloren. Von Hand gebaut hält nicht.", clickOpsBaronMin), hidden: true, anti: true},
+
+	// How a tool was used. See tofuCalls.
+	{id: "tests_green", title: "Grüner Test", text: "Das erste `tofu test` ohne Fehler."},
+	{id: "expected_red", title: "Rot war gewollt", text: "Ein Test mit `expect_failures`, der besteht."},
+	{id: "rtfm", title: "RTFM", text: "Nachgelesen, was der Provider kann: `tofu providers schema` oder `tofu metadata functions`."},
+	{id: "read_first", title: "Erst lesen, dann schreiben", text: "`-refresh-only` vor dem nächsten `apply`."},
+	{id: "moved_no_demolition", title: "Umzug ohne Abriss", text: "Mit einem `moved`-Block angewendet, ohne dass etwas abgerissen wurde."},
+	{id: "let_go", title: "Loslassen", text: "Etwas mit `removed` abgegeben, ohne es zu zerstören."},
+	{id: "scrap_collector", title: "Schrottsammlerin", text: fmt.Sprintf("%d Teile mit `import`-Blöcken in einem `apply` übernommen.", scrapCollectorMin)},
+	{id: "typo_detective", title: "Tippfehler-Detektivin", text: "Erst in `tofu console` ausprobiert, dann angewendet.", hidden: true},
+	{id: "by_hand", title: "Handarbeit", text: "`tofu state mv` benutzt. Geht, aber MIRA zieht die Augenbraue hoch.", hidden: true},
+	{id: "keyhole", title: "Schlüssellochchirurgin", text: "`-target` mitten im Meteoritenschauer.", hidden: true},
+	{id: "not_terraform", title: "Kein Terraform", text: "Etwas benutzt, das nur OpenTofu kann: `.tofu`-Datei, frühe Auswertung oder State-Verschlüsselung.", hidden: true},
+	{id: "experiment", title: "Ins Experiment", text: "Eine experimentelle Funktion von tofu ausprobiert: `-lint` oder Symbol-Bibliotheken.", hidden: true},
+	{id: "old_hand", title: "Alter Hase", text: "`tofu taint` benutzt. Veraltet, `-replace` ist der Nachfolger.", hidden: true, anti: true},
+	{id: "provisioner", title: "Provisorischer Provisioner", text: "Einen `local-exec`-Provisioner angewendet. Läuft einmal, dann nie wieder.", hidden: true, anti: true},
+}
+
+func init() {
+	// One achievement per complete group in the field handbook, and one for all of it.
+	for _, g := range handbookGroups {
+		achievementDefs = append(achievementDefs, achievementDef{id: g.achievement, title: g.achievementTitle,
+			text: "Alle Seiten im Feldhandbuch unter „" + g.title + "“."})
+	}
+	achievementDefs = append(achievementDefs, achievementDef{id: "handbook_complete", title: "Das ganze Handbuch",
+		text: "Jede Seite im Feldhandbuch, die ein Häkchen haben kann."})
 }
 
 func achievementByID(id string) *achievementDef {
@@ -105,6 +131,10 @@ func (e *Engine) achievementsFromLog(l world.LogEntry) {
 		}
 	case world.LogVanished:
 		e.handLost()
+	case world.LogDeleted:
+		e.count(countCmdDeleted, 1)
+	case world.LogAdopted:
+		e.count(countCmdAdopted, 1)
 	case world.LogMorning:
 		if lost := morningLost(l.Data); lost == 0 {
 			e.unlock("night_no_loss")

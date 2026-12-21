@@ -1,0 +1,19 @@
+#!/bin/bash
+# drift-config [ordner]: gibt die OpenTofu-Dateien eines Ordners als JSON-Objekt aus
+# ({"pfad": "inhalt", ...}). Die Shell schickt das nach tofu-Befehlen an die Welt-API, damit MIRA
+# sieht, welche Teile von OpenTofu du benutzt (Feldhandbuch). Nur diese Dateiarten, nur bis zu
+# drei Ordner tief, ohne .terraform, zusammen höchstens 512 KB. Sonst nichts.
+set -uo pipefail
+dir=${1:-.}
+cd "$dir" 2>/dev/null || { echo '{}'; exit 0; }
+budget=$((512 * 1024))
+find . -maxdepth 3 \( -name .terraform -o -name .git \) -prune -o -type f \( \
+  -name '*.tf' -o -name '*.tofu' -o -name '*.tf.json' -o -name '*.tofu.json' -o \
+  -name '*.tfvars' -o -name '*.tfvars.json' -o -name '*.tftest.hcl' -o -name '*.tofutest.hcl' -o \
+  -name '*.sym.hcl' -o -name '.terraform.lock.hcl' \) -print 2>/dev/null | sort |
+while IFS= read -r f; do
+  size=$(stat -c %s "$f" 2>/dev/null || echo 0)
+  budget=$((budget - size))
+  [ "$budget" -lt 0 ] && break
+  jq -n --arg n "${f#./}" --rawfile c "$f" '{($n): $c}'
+done | jq -s 'add // {}'
