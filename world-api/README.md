@@ -16,12 +16,17 @@ Oder mit Docker über `compose.yaml` im Repo-Root: `docker compose up -d world-a
 | `DRIFT_DB` | SQLite-Datei | `drift.db` |
 | `DRIFT_SEED` | Seed einer neuen Station; eine bestehende Datenbank behält ihren | `1` |
 | `DRIFT_SPEED` | Stationssekunden pro echter Sekunde, überschreibt den gespeicherten Wert | gespeicherter Wert, neu 30 |
+| `DRIFT_DEV` | `1` schaltet Routen für Tests frei, die die Welt ohne Story steuern (`POST /v1/dev/ferry`) | aus |
 
 Neu anfangen: Datenbank löschen (`rm drift.db*`, bzw. `docker compose down -v`).
 
 ## Welt
 
-- **Objekte:** `module`, `solar_array`, `shield`. Jedes hat `origin`: `declared` (aus Code), `provisional` (von Hand gebaut) oder `legacy` (Bestand der Vorgängercrew), dazu `health` (0–100) und den abgeleiteten `status` (`online`, `damaged`, `unpowered`).
+- **Objekte:** `module`, `solar_array`, `shield`, `airlock`, `berth`. Jedes hat `origin`: `declared` (aus Code), `provisional` (von Hand gebaut) oder `legacy` (Bestand der Vorgängercrew), dazu `health` (0–100) und den abgeleiteten `status` (`online`, `damaged`, `unpowered`, bei Mk2-Schilden zuerst `starting`).
+- **Schilde Mk1 und Mk2:** `model` ist `mk1` (Standard) oder `mk2`. Mk2 gibt es erst, wenn die Fähre ihn gebracht hat. Er braucht `strength × 3 / 4` Energie, nimmt halben Schaden und läuft zwei Minuten Stationszeit an; solange hält er nichts.
+- **Schleuse und Kojen:** Eine Schleuse (`airlock`) gehört an ein Dock, eine je Dock. Eine Koje (`berth`) gehört in ein Habitat, hat einen `occupant` von der Passagierliste der Fähre (eine Koje je Person) und braucht 2 Energie. Hat die Fähre angedockt, ist die Person eingezogen (`occupied`); eine belegte Koje lässt sich nicht abreißen.
+- **Fähre:** Die Story kündigt sie an (`ferry` im Gesamtzustand). Ihr Bordsystem antwortet unter `/ferry` und gibt nur die Passagierliste heraus. Sie dockt an einer Schleuse aus Code an, Passagiere ziehen in ihre Kojen; wer zurück an Bord geht, verschwindet von der Liste und aus seiner Koje.
+- **Staubstrom:** Solange er läuft (`dust`), trifft Staub jedes Modul mit belegten Kojen, an dem kein Schild hält: 15 Sekunden nachdem es ungeschützt ist, danach alle 30 Sekunden, je 6 % Schaden. Ohne Zufall: eine Lücke von zwei Minuten kostet immer gleich viel.
 - **Startzustand:** Habitat `mod-1` und Solarpanel `sol-1` (Kapazität 50), beide `legacy`.
 - **Energie:** Solarpanels erzeugen `capacity × health / 100`. Ein Schild braucht `strength / 2` (aufgerundet). Neue oder stärkere Schilde werden abgelehnt, wenn das Budget nicht reicht. Fällt Erzeugung weg, bekommen die ältesten Schilde zuerst Strom, der Rest ist `unpowered`.
 - **Meteoritenschauer:** Zeitpunkte, Zahl der Einschläge, Schaden und Ziel ergeben sich allein aus dem Seed. Die Sensoren warnen 10 Minuten Stationszeit vorher. Ziele sind Module und Solarpanels; ein Schild mit Strom am selben Modul fängt den Treffer ab. Bei 0 % ist ein Objekt verloren und verschwindet. Module halten im Prototyp mit mindestens 10 %.
@@ -43,8 +48,10 @@ Alle Antworten sind JSON. Fehler kommen als `{"error": {"code", "summary", "deta
 | `GET /healthz` | Lebenszeichen |
 | `GET /v1/station` | Gesamtzustand: `sim`, `energy`, `objects` |
 | `GET /v1/objects?kind=` | alle Objekte, optional nach Art |
-| `GET, POST /v1/{modules,solar-arrays,shields}` | auflisten, anlegen |
-| `GET, PUT, DELETE /v1/{modules,solar-arrays,shields}/{id}` | lesen, ändern, abbauen |
+| `GET, POST /v1/{modules,solar-arrays,shields,airlocks,berths}` | auflisten, anlegen |
+| `GET, PUT, DELETE /v1/{modules,solar-arrays,shields,airlocks,berths}/{id}` | lesen, ändern, abbauen |
+| `GET /ferry/v1/manifest` | Bordsystem der Fähre: `passengers`, `cargo`, `docked`. Alles andere unter `/ferry/` lehnt sie ab; `GET /v1/manifest` an der Station verweist auf die Fähre |
+| `POST /v1/dev/ferry` | nur mit `DRIFT_DEV=1`: `{"action": "arrive", "passengers": [...]}`, `dock`, `board` mit `name`, `leave`, `dust_on`, `dust_off` |
 | `POST /v1/objects/{id}/repair` | von Hand flicken |
 | `POST /v1/objects/{id}/adopt` | in Code übernehmen (der Provider ruft das beim Import auf) |
 | `GET, POST /v1/sim` | Uhr lesen (mit `warning` und `shower_active`); `{"speed": 60, "paused": false}` setzen |

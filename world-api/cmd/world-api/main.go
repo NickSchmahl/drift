@@ -6,6 +6,7 @@
 //	DRIFT_DB     SQLite file (default "drift.db")
 //	DRIFT_SEED   seed for hazards of a new station (default 1; an existing database keeps its seed)
 //	DRIFT_SPEED  station seconds per real second, overrides the saved speed if set
+//	DRIFT_DEV    1 enables routes for tests that steer the world without the story
 package main
 
 import (
@@ -69,7 +70,9 @@ func main() {
 	go func() { campaign.Run(ctx); close(storyDone) }()
 	defer func() { stop(); <-storyDone }() // runs before db.Close: the story saves until it stops
 
-	srv := &http.Server{Addr: addr, Handler: api.New(w, campaign, db).Handler(), ReadHeaderTimeout: 10 * time.Second}
+	server := api.New(w, campaign, db)
+	server.Dev = os.Getenv("DRIFT_DEV") == "1"
+	srv := &http.Server{Addr: addr, Handler: server.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)

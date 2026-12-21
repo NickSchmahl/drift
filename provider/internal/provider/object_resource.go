@@ -32,6 +32,8 @@ type spec struct {
 	attributes  map[string]schema.Attribute
 	// fields maps world API field names to attribute names, for diagnostics on the right line.
 	fields map[string]string
+	// ready, if set, waits after building until the object is ready. A non-empty result is a warning.
+	ready func(ctx context.Context, c *client.Client, collection string, o *client.Object) (*client.Object, string)
 }
 
 // objectResource implements resource.Resource for any station object type.
@@ -71,7 +73,7 @@ func (r *objectResource[T, PT]) Schema(_ context.Context, _ resource.SchemaReque
 		},
 		"status": schema.StringAttribute{
 			Computed:    true,
-			Description: "online, damaged oder unpowered.",
+			Description: "online, damaged, unpowered oder starting (Mk2-Schild läuft an).",
 		},
 	}
 	for k, v := range r.spec.attributes {
@@ -102,6 +104,12 @@ func (r *objectResource[T, PT]) Create(ctx context.Context, req resource.CreateR
 	if err != nil {
 		r.addError(&resp.Diagnostics, "Bauen", err)
 		return
+	}
+	if r.spec.ready != nil {
+		var warning string
+		if o, warning = r.spec.ready(ctx, r.client, r.spec.collection, o); warning != "" {
+			resp.Diagnostics.AddWarning(r.spec.label+" noch nicht bereit", warning)
+		}
 	}
 	m.fill(o)
 	resp.Diagnostics.Append(resp.State.Set(ctx, m)...)

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -69,6 +70,11 @@ type persisted struct {
 	Started    bool        `json:"started"`
 	Night      *nightStats `json:"night,omitempty"`
 	Reconcile  Reconcile   `json:"reconcile"`
+	Ferry      *Ferry      `json:"ferry,omitempty"`
+	Dust       *dustState  `json:"dust,omitempty"`
+	DustHits   int         `json:"dust_hits,omitempty"`
+	// Mk2 is true once the ferry brought the Mk2 shield.
+	Mk2 bool `json:"mk2,omitempty"`
 }
 
 type nightStats struct {
@@ -95,6 +101,9 @@ func New(cfg Config, store Store, loaded *Loaded) (*World, error) {
 			w.p.Reconcile.Unlocked = true
 		}
 		for _, o := range loaded.Objects {
+			if o.Kind == KindShield && o.Model == "" { // saved before Mk2 existed
+				o.Model = ModelMk1
+			}
 			w.objects[o.ID] = o
 		}
 		w.shower = showerAt(w.cfg, w.p.Shower, w.p.HazardBase)
@@ -151,7 +160,8 @@ func (w *World) unlock() {
 func (w *World) Snapshot() Snapshot {
 	w.lock()
 	defer w.unlock()
-	return Snapshot{Sim: w.simState(), Energy: w.energy(), Objects: w.list(""), Reconcile: w.reconcileState()}
+	return Snapshot{Sim: w.simState(), Energy: w.energy(), Objects: w.list(""), Reconcile: w.reconcileState(),
+		Ferry: w.ferryCopy(), Dust: w.p.Dust != nil}
 }
 
 // List returns copies of all objects of a kind ("" for all), sorted by ID.
@@ -225,10 +235,11 @@ func (w *World) create(o Object) (*Object, error) {
 	if err := w.validate(&o, nil); err != nil {
 		return nil, err
 	}
-	if o.Kind == KindShield {
-		if err := w.checkEnergy(o.PowerDraw()); err != nil {
-			return nil, err
-		}
+	if err := w.checkEnergy(&o, o.PowerDraw(), ""); err != nil {
+		return nil, err
+	}
+	if o.Kind == KindBerth && w.p.Ferry != nil && w.p.Ferry.Docked {
+		o.Occupied = true // the passenger is already aboard the station
 	}
 	w.p.Counters[o.Kind]++
 	o.ID = fmt.Sprintf("%s-%d", idPrefix[o.Kind], w.p.Counters[o.Kind])
@@ -257,19 +268,23 @@ func (w *World) Update(id string, desired Object) (*Object, error) {
 	}
 	desired.Kind = o.Kind
 	desired.Origin = o.Origin
+	if desired.Model == "" {
+		desired.Model = o.Model
+	}
 	if desired.Name == "" {
 		desired.Name = o.ID
 	}
 	if err := w.validate(&desired, o); err != nil {
 		return nil, err
 	}
-	if desired.ModuleKind != o.ModuleKind || desired.ParentID != o.ParentID || desired.Port != o.Port || desired.ModuleID != o.ModuleID {
+	if desired.ModuleKind != o.ModuleKind || desired.ParentID != o.ParentID || desired.Port != o.Port || desired.ModuleID != o.ModuleID ||
+		desired.Model != o.Model || desired.Occupant != o.Occupant {
 		return nil, &Error{Code: "requires_replacement", Status: 400,
 			Summary: "Änderung nur durch Neubau möglich",
-			Detail:  "module_kind, parent_id, port und module_id lassen sich nicht im laufenden Betrieb ändern."}
+			Detail:  "module_kind, parent_id, port, module_id, model und occupant lassen sich nicht im laufenden Betrieb ändern."}
 	}
-	if o.Kind == KindShield && desired.PowerDraw() > o.PowerDraw() {
-		if err := w.checkEnergyExcluding(desired.PowerDraw(), o.ID); err != nil {
+	if desired.PowerDraw() > o.PowerDraw() {
+		if err := w.checkEnergy(&desired, desired.PowerDraw(), o.ID); err != nil {
 			return nil, err
 		}
 	}
@@ -288,6 +303,16 @@ func (w *World) Delete(id string) error {
 	o, ok := w.objects[id]
 	if !ok {
 		return errNotFound(id)
+	}
+	switch {
+	case o.Kind == KindBerth && o.Occupied:
+		return &Error{Code: "berth_occupied", Status: 409,
+			Summary: "Koje belegt",
+			Detail:  fmt.Sprintf("In Koje %s „%s“ schläft %s. Eine belegte Koje wird nicht abgerissen.", o.ID, o.Name, title(o.Occupant))}
+	case o.Kind == KindAirlock && w.p.Ferry != nil && w.p.Ferry.Docked:
+		return &Error{Code: "airlock_in_use", Status: 409,
+			Summary: "Schleuse in Betrieb",
+			Detail:  fmt.Sprintf("An Schleuse %s hängt die Fähre.", o.ID)}
 	}
 	if o.Kind == KindModule {
 		var attached []string
@@ -355,7 +380,7 @@ func (w *World) remove(o *Object) {
 
 // --- validation and energy ---
 
-var idPrefix = map[Kind]string{KindModule: "mod", KindSolarArray: "sol", KindShield: "shd"}
+var idPrefix = map[Kind]string{KindModule: "mod", KindSolarArray: "sol", KindShield: "shd", KindAirlock: "alk", KindBerth: "bth"}
 
 func (w *World) validate(o *Object, existing *Object) error {
 	if !o.Origin.valid() {
@@ -403,6 +428,37 @@ func (w *World) validate(o *Object, existing *Object) error {
 		if o.Strength < 1 || o.Strength > 100 {
 			return invalid("strength", "muss zwischen 1 und 100 liegen")
 		}
+		if o.Model == "" {
+			o.Model = ModelMk1
+		}
+		if !shieldModels[o.Model] {
+			return invalid("model", "muss mk1 oder mk2 sein")
+		}
+		if existing == nil && o.Model == ModelMk2 && !w.p.Mk2 {
+			return &Error{Code: "model_unavailable", Status: 409, Field: "model",
+				Summary: "Kein Mk2 an Bord",
+				Detail:  "Mk2-Schilde gibt es erst, wenn die Fähre sie gebracht hat."}
+		}
+	case KindAirlock:
+		if err := w.requireModuleKind("module_id", o.ModuleID, "dock"); err != nil {
+			return err
+		}
+		if existing == nil {
+			for _, x := range w.objects {
+				if x.Kind == KindAirlock && x.ModuleID == o.ModuleID {
+					return &Error{Code: "airlock_exists", Status: 409, Field: "module_id",
+						Summary: "Dock hat schon eine Schleuse",
+						Detail:  fmt.Sprintf("Am Dock %s ist schon die Schleuse %s.", o.ModuleID, x.ID)}
+				}
+			}
+		}
+	case KindBerth:
+		if err := w.requireModuleKind("module_id", o.ModuleID, "habitat"); err != nil {
+			return err
+		}
+		if err := w.validOccupant(o, existing); err != nil {
+			return err
+		}
 	default:
 		return invalid("kind", "unbekannte Art")
 	}
@@ -421,9 +477,48 @@ func (w *World) requireModule(field, id string) error {
 	return nil
 }
 
-func (w *World) checkEnergy(extra int) error { return w.checkEnergyExcluding(extra, "") }
+// requireModuleKind is requireModule for a certain module kind.
+func (w *World) requireModuleKind(field, id, kind string) error {
+	if err := w.requireModule(field, id); err != nil {
+		return err
+	}
+	if m := w.objects[id]; m.ModuleKind != kind {
+		return &Error{Code: "wrong_module_kind", Status: 400, Field: field, Summary: "Falsches Modul",
+			Detail: fmt.Sprintf("%s ist ein Modul der Art %s, gebraucht wird %s.", id, m.ModuleKind, kind)}
+	}
+	return nil
+}
 
-func (w *World) checkEnergyExcluding(extra int, exclude string) error {
+// validOccupant checks a berth's occupant: someone on the ferry's passenger list, one berth each.
+func (w *World) validOccupant(o, existing *Object) error {
+	if o.Occupant == "" {
+		return invalid("occupant", "fehlt: wer soll hier schlafen?")
+	}
+	if existing != nil {
+		return nil // the occupant cannot change, Update checks that
+	}
+	f := w.p.Ferry
+	if f == nil || !slices.Contains(f.Passengers, o.Occupant) {
+		list := "Es ist keine Fähre in Reichweite."
+		if f != nil {
+			list = "Auf der Passagierliste stehen: " + strings.Join(f.Passengers, ", ") + "."
+		}
+		return &Error{Code: "unknown_occupant", Status: 400, Field: "occupant", Summary: "Niemand dieses Namens",
+			Detail: fmt.Sprintf("%q kommt nicht an Bord. %s", o.Occupant, list)}
+	}
+	if b := w.berthOf(o.Occupant); b != nil {
+		return &Error{Code: "occupant_has_berth", Status: 409, Field: "occupant", Summary: "Hat schon eine Koje",
+			Detail: fmt.Sprintf("%s schläft schon in Koje %s „%s“.", title(o.Occupant), b.ID, b.Name)}
+	}
+	return nil
+}
+
+// checkEnergy checks that the budget covers extra more draw for o, leaving out the object exclude
+// (the one being changed).
+func (w *World) checkEnergy(o *Object, extra int, exclude string) error {
+	if extra <= 0 {
+		return nil
+	}
 	prod, demand := 0, 0
 	for _, o := range w.objects {
 		prod += o.PowerOutput()
@@ -432,10 +527,14 @@ func (w *World) checkEnergyExcluding(extra int, exclude string) error {
 		}
 	}
 	if demand+extra > prod {
-		return &Error{Code: "energy_budget_exceeded", Status: 409, Field: "strength",
+		field, advice := "strength", "Mehr Solarpanels bauen oder die Stärke senken."
+		if o.Kind != KindShield {
+			field, advice = "", "Mehr Solarpanels bauen."
+		}
+		return &Error{Code: "energy_budget_exceeded", Status: 409, Field: field,
 			Summary: "Energiebudget überschritten",
-			Detail: fmt.Sprintf("Benötigt %d, verfügbar %d (Erzeugung %d, schon vergeben %d). Mehr Solarpanels bauen oder die Stärke senken.",
-				extra, prod-demand, prod, demand)}
+			Detail: fmt.Sprintf("Benötigt %d, verfügbar %d (Erzeugung %d, schon vergeben %d). %s",
+				extra, prod-demand, prod, demand, advice)}
 	}
 	return nil
 }
@@ -475,10 +574,14 @@ func (w *World) recompute() {
 				status = StatusUnpowered
 			} else {
 				budget -= d
+				if o.Kind == KindShield && o.Model == ModelMk2 && w.p.Sim.StationTime < o.CreatedAt+spinUp {
+					status = StatusStarting
+				}
 			}
 		}
 		o.Status = status
 	}
+	w.trackDust()
 	w.pending.State = true
 }
 
@@ -529,6 +632,10 @@ func label(o *Object) string {
 		return "Solarpanel"
 	case KindShield:
 		return "Schild"
+	case KindAirlock:
+		return "Schleuse"
+	case KindBerth:
+		return "Koje"
 	}
 	return string(o.Kind)
 }

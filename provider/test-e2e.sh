@@ -20,7 +20,7 @@ mkdir -p "$mirror"
 (cd "$root/world-api" && go build -o "$work/world-api" ./cmd/world-api)
 
 step "Welt-API starten (Uhr angehalten)"
-DRIFT_DB="$work/drift.db" DRIFT_ADDR="127.0.0.1:$port" DRIFT_SEED=1 "$work/world-api" >"$work/world.log" 2>&1 &
+DRIFT_DEV=1 DRIFT_DB="$work/drift.db" DRIFT_ADDR="127.0.0.1:$port" DRIFT_SEED=1 "$work/world-api" >"$work/world.log" 2>&1 &
 for _ in $(seq 50); do curl -fsS "$api/healthz" >/dev/null 2>&1 && break; sleep 0.1; done
 curl -fsS -X POST "$api/v1/sim" -d '{"paused":true}' >/dev/null
 
@@ -94,4 +94,49 @@ echo "Station wiederhergestellt."
 step "Abbauen"
 tofu destroy -auto-approve -input=false -no-color >"$work/destroy.log" 2>&1 || { cat "$work/destroy.log"; fail "destroy"; }
 [ "$(jget /v1/objects 'len(d)')" = 0 ] || fail "nach destroy noch Objekte in der Welt"
+step "Fähre: Passagierliste über einen zweiten Provider"
+dev() { curl -fsS -X POST "$api/v1/dev/ferry" -d "$1" >/dev/null; }
+mkdir "$work/ferry" && cp "$root/provider/e2e/ferry/main.tf" "$work/ferry/"
+cd "$work/ferry"
+tofu init -input=false -no-color >/dev/null
+out=$(tofu plan -input=false -no-color -var api="$api" 2>&1 || true)
+echo "$out" | grep -q "Funkstille" || { echo "$out"; fail "Ohne Fähre sollte das Bordsystem schweigen"; }
+dev '{"action":"arrive","passengers":["juno","oskar","tamsin","ilka"]}'
+tofu apply -auto-approve -input=false -no-color -var api="$api" >"$work/ferry1.log" || { cat "$work/ferry1.log"; fail "apply Fähre"; }
+[ "$(tofu output -json passengers)" = '["juno","oskar","tamsin","ilka"]' ] || fail "Passagierliste falsch"
+[ "$(tofu output -raw swap_draw)" = 100 ] || fail "power_for rechnet falsch"
+[ "$(jget /v1/berths 'len(d)')" = 4 ] || fail "4 Kojen erwartet"
+out=$(curl -sS "$api/v1/manifest"); echo "$out" | grep -q "/ferry" || { echo "$out"; fail "Station sollte auf die Fähre verweisen"; }
+echo "Vier Kojen aus der Liste der Fähre."
+
+step "Andocken, einer fliegt zurück"
+dev '{"action":"dock"}'
+[ "$(jget /v1/berths 'all(b["occupied"] for b in d)')" = True ] || fail "Nicht alle eingezogen"
+dev '{"action":"board","name":"oskar"}'
+tofu apply -auto-approve -input=false -no-color -var api="$api" >"$work/ferry2.log" || { cat "$work/ferry2.log"; fail "apply nach Oskar"; }
+grep -q "0 added, 0 changed, 1 destroyed" "$work/ferry2.log" || { cat "$work/ferry2.log"; fail "Nur Oskars Koje sollte weg"; }
+[ "$(jget /v1/berths 'sorted(b["occupant"] for b in d)')" = "['ilka', 'juno', 'tamsin']" ] || fail "Falsche Kojen übrig"
+echo "for_each: nur Oskars Koje abgebaut."
+
+step "Schild auf Mk2 tauschen, ohne Lücke"
+curl -fsS -X POST "$api/v1/sim" -d '{"paused":false,"speed":60}' >/dev/null
+dev '{"action":"dust_on"}'
+tofu apply -auto-approve -input=false -no-color -var api="$api" -var shield_model=mk2 >"$work/ferry3.log" || { cat "$work/ferry3.log"; fail "apply Mk2"; }
+grep -q "1 added, 0 changed, 1 destroyed" "$work/ferry3.log" || { cat "$work/ferry3.log"; fail "Schild sollte ersetzt werden"; }
+[ "$(tofu output -json shield | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d["model"], d["status"])')" = "mk2 online" ] || fail "Mk2 nicht online"
+sleep 2
+hits=$(curl -fsS -X POST "$api/v1/dev/ferry" -d '{"action":"dust_off"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["dust_hits"])')
+[ "$hits" = 0 ] || fail "Staubtreffer trotz create_before_destroy: $hits"
+curl -fsS -X POST "$api/v1/sim" -d '{"paused":true}' >/dev/null
+echo "create_before_destroy: neuer Schild lief an, bevor der alte ging. Keine Staubtreffer."
+
+step "Abbauen nach dem Ablegen"
+out=$(tofu destroy -auto-approve -input=false -no-color -var api="$api" 2>&1 || true)
+echo "$out" | grep -q "Koje belegt" || { echo "$out"; fail "Belegte Kojen dürfen nicht weg"; }
+for n in juno tamsin ilka; do dev "{\"action\":\"board\",\"name\":\"$n\"}"; done
+dev '{"action":"leave"}'
+dev '{"action":"arrive","passengers":[]}'
+tofu destroy -auto-approve -input=false -no-color -var api="$api" >"$work/ferry4.log" 2>&1 || { cat "$work/ferry4.log"; fail "destroy"; }
+[ "$(jget /v1/objects 'len(d)')" = 0 ] || fail "nach destroy noch Objekte in der Welt"
+
 printf '\n\033[32mAlle Schritte bestanden.\033[0m\n'

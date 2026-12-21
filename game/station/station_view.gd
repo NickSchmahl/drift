@@ -352,6 +352,9 @@ func _animate(node: Node2D) -> void:
 		color = color.lerp(color * DAMAGED_TINT, 1.0 - health / float(SMOKE_BELOW))
 	if status == "unpowered":
 		color.a = 0.12 + 0.08 * sin(_time * 9.0 + phase)
+	elif status == "starting":
+		# Ein Mk2-Schild läuft an: pulsiert langsam, hält noch nichts.
+		color.a = 0.4 + 0.25 * sin(_time * 3.0 + phase)
 	if origin == "provisional":
 		# Provisorien flackern: unruhig, manchmal fast weg.
 		var f := 0.65 + 0.25 * sin(_time * 21.0 + phase) * sin(_time * 5.3 + phase * 2.0)

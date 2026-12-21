@@ -24,7 +24,26 @@ const (
 	KindModule     Kind = "module"
 	KindSolarArray Kind = "solar_array"
 	KindShield     Kind = "shield"
+	// KindAirlock is the lock of a dock module. Ships dock only where there is one.
+	KindAirlock Kind = "airlock"
+	// KindBerth is a bunk in a habitat for one person. Life support draws energy.
+	KindBerth Kind = "berth"
 )
+
+// Shield models. Mk2 came with the ferry: it takes half the damage, draws more and needs a while to
+// spin up after it is built.
+const (
+	ModelMk1 = "mk1"
+	ModelMk2 = "mk2"
+)
+
+var shieldModels = map[string]bool{ModelMk1: true, ModelMk2: true}
+
+// spinUp is how long a new Mk2 shield needs before it holds, in station seconds.
+const spinUp = 2 * 60
+
+// berthDraw is the life support of one berth.
+const berthDraw = 2
 
 // Module kinds.
 var moduleKinds = map[string]bool{"habitat": true, "lab": true, "dock": true, "storage": true, "datacenter": true}
@@ -37,6 +56,8 @@ const (
 	StatusOnline    = "online"
 	StatusDamaged   = "damaged"
 	StatusUnpowered = "unpowered"
+	// StatusStarting: a Mk2 shield spinning up. It draws energy but does not hold yet.
+	StatusStarting = "starting"
 )
 
 // Object is one thing in the world. Attributes that only some kinds use are omitted in JSON when empty.
@@ -62,16 +83,34 @@ type Object struct {
 	// solar_array: energy produced at full health.
 	Capacity int `json:"capacity,omitempty"`
 
-	// shield: 1..100. Consumes Strength/2 energy.
+	// shield: 1..100. Consumes Strength/2 energy (Mk1).
 	Strength int `json:"strength,omitempty"`
+	// shield: mk1 or mk2.
+	Model string `json:"model,omitempty"`
+
+	// berth: who sleeps here (a name from the ferry's passenger list) and whether they moved in.
+	Occupant string `json:"occupant,omitempty"`
+	Occupied bool   `json:"occupied,omitempty"`
 }
 
 // PowerDraw is the energy an object needs to run.
 func (o *Object) PowerDraw() int {
-	if o.Kind == KindShield {
-		return (o.Strength + 1) / 2
+	switch o.Kind {
+	case KindShield:
+		return ShieldDraw(o.Model, o.Strength)
+	case KindBerth:
+		return berthDraw
 	}
 	return 0
+}
+
+// ShieldDraw is the energy a shield of a model and strength draws: Mk1 half its strength,
+// Mk2 three quarters, both rounded up. The provider function power_for uses the same formula.
+func ShieldDraw(model string, strength int) int {
+	if model == ModelMk2 {
+		return (3*strength + 3) / 4
+	}
+	return (strength + 1) / 2
 }
 
 // PowerOutput is the energy an object currently produces. Damaged panels produce less.
@@ -113,6 +152,8 @@ const (
 	LogMorning   = "morning_report"
 	LogVanished  = "vanished"
 	LogReconcile = "reconcile"
+	LogFerry     = "ferry"
+	LogDust      = "dust"
 )
 
 // SimState describes the clock.
@@ -146,4 +187,8 @@ type Snapshot struct {
 	Energy    Energy    `json:"energy"`
 	Objects   []*Object `json:"objects"`
 	Reconcile Reconcile `json:"reconcile"`
+	// Ferry is set while the supply ferry is around.
+	Ferry *Ferry `json:"ferry,omitempty"`
+	// Dust is true while the station drifts through a dust stream.
+	Dust bool `json:"dust,omitempty"`
 }

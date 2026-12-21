@@ -59,7 +59,16 @@ Gemeinsam für alle: `id` (berechnet, z. B. `shd-1`), `name` (optional, sonst di
 | --- | --- | --- |
 | `station_module` | `kind` (habitat, lab, dock, storage, datacenter), `parent` + `port` (north, east, south, west) | `kind`, `parent`, `port` |
 | `station_solar_array` | `module`, `capacity` (1–100) | `module` |
-| `station_shield` | `module`, `strength` (1–100, braucht `strength / 2` Energie) | `module` |
+| `station_shield` | `module`, `strength` (1–100), `model` (mk1, mk2; Standard mk1). Mk1 braucht `strength / 2` Energie, Mk2 `strength * 3 / 4`, nimmt halben Schaden und läuft zwei Minuten an; der Provider wartet darauf | `module`, `model` |
+| `station_airlock` | `module` (ein Dock, eine Schleuse je Dock) | `module` |
+| `station_berth` | `module` (ein Habitat), `occupant` (Name von der Passagierliste der Fähre). 2 Energie; belegte Kojen lassen sich nicht abreißen | `module`, `occupant` |
+
+## Data Sources und Funktionen
+
+| Name | Wozu |
+| --- | --- |
+| `data "station_manifest"` | Passagierliste (`passengers`), Ladung (`cargo`) und `docked` eines Schiffs. Nur das Bordsystem der Fähre hat eine: zweiter `provider "station"` mit `alias` und `endpoint = "http://world-api:8080/ferry"`, dann `provider = station.ferry` |
+| `provider::station::power_for(model, strength)` | Energiebedarf eines Schilds, dieselbe Formel wie in der Welt |
 
 ## Verhalten, das man lernen soll
 
@@ -78,4 +87,4 @@ go build -ldflags "-X main.version=0.1.0" -o terraform-provider-station .
 ./test-e2e.sh
 ```
 
-`test-e2e.sh` baut Provider und Welt-API, startet die Welt mit Seed 1 und spielt mit echtem `tofu` durch: Bestand importieren, Schild bauen, Energiefehler, eine Nacht schlafen, Drift erkennen, wiederaufbauen, abbauen. Er braucht `go` und `tofu`, aber kein Netz. Das Beispiel dafür liegt in `e2e/main.tf`.
+`test-e2e.sh` baut Provider und Welt-API, startet die Welt mit Seed 1 und spielt mit echtem `tofu` durch: Bestand importieren, Schild bauen, Energiefehler, eine Nacht schlafen, Drift erkennen, wiederaufbauen, abbauen. Danach Kapitel 3 aus `e2e/ferry/main.tf`: Passagierliste über einen zweiten Provider, Kojen mit `for_each`, Andocken, einer fliegt zurück, Schildtausch auf Mk2 mit `create_before_destroy` ohne Staubtreffer. Die Fähre steuert der Test über die Entwickler-Route der Welt-API (`DRIFT_DEV=1`). Er braucht `go` und `tofu`, aber kein Netz. Das Beispiel dafür liegt in `e2e/main.tf`.

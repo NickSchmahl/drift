@@ -106,6 +106,18 @@ func (w *World) Advance(dt float64) {
 
 // nextStep returns the time and action of the next hazard step, or +Inf when no shower is coming.
 func (w *World) nextStep() (float64, func()) {
+	at, f := w.nextShowerStep()
+	if t := w.nextSpinUp(); t < at {
+		at, f = t, w.recompute
+	}
+	if t, id := w.nextDust(); t < at {
+		at, f = t, func() { w.landDust(id) }
+	}
+	return at, f
+}
+
+// nextShowerStep returns the time and action of the next step of the shower the sensors track.
+func (w *World) nextShowerStep() (float64, func()) {
 	s := w.activeShower()
 	switch {
 	case s == nil:
@@ -242,6 +254,9 @@ func hitDamage(base int, struck *Object) int {
 	damage := base
 	if struck.Kind == KindShield {
 		damage = damage * (150 - struck.Strength) / 100
+		if struck.Model == ModelMk2 {
+			damage /= 2
+		}
 	}
 	if struck.Origin == OriginProvisional {
 		damage *= 2
@@ -249,11 +264,11 @@ func hitDamage(base int, struck *Object) int {
 	return max(damage, 1)
 }
 
-// activeShield returns the powered shield of a module with the most health, or nil.
+// activeShield returns the shield of a module that holds (powered, spun up) with the most health, or nil.
 func (w *World) activeShield(moduleID string) *Object {
 	var best *Object
 	for _, o := range w.objects {
-		if o.Kind == KindShield && o.ModuleID == moduleID && o.Status != StatusUnpowered {
+		if o.Kind == KindShield && o.ModuleID == moduleID && o.Status != StatusUnpowered && o.Status != StatusStarting {
 			if best == nil || o.Health > best.Health || (o.Health == best.Health && o.ID < best.ID) {
 				best = o
 			}

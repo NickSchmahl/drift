@@ -268,3 +268,24 @@ func TestReconcileAndNewGame(t *testing.T) {
 		t.Fatalf("Die Shell muss vom neuen Spiel erfahren: %+v", hb)
 	}
 }
+
+func TestFerryEndpoint(t *testing.T) {
+	srv, w := setup(t)
+	call(t, srv, "GET", "/ferry/v1/manifest", "", 503, nil)
+	w.FerryArrives([]string{"juno", "oskar"}, []string{"shield_mk2"})
+	var m struct {
+		Passengers []string `json:"passengers"`
+		Docked     bool     `json:"docked"`
+	}
+	call(t, srv, "GET", "/ferry/v1/manifest", "", 200, &m)
+	if len(m.Passengers) != 2 || m.Docked {
+		t.Errorf("Liste: %+v", m)
+	}
+	if f := w.FerryState(); f.Reads != 1 {
+		t.Errorf("gelesen: %d", f.Reads)
+	}
+	call(t, srv, "GET", "/v1/manifest", "", 404, nil)
+	call(t, srv, "POST", "/ferry/v1/modules", `{"module_kind":"dock"}`, 403, nil)
+	call(t, srv, "POST", "/v1/berths", `{"module_id":"mod-1","occupant":"juno"}`, 201, nil)
+	call(t, srv, "POST", "/v1/berths", `{"module_id":"mod-1","occupant":"mira"}`, 400, nil)
+}

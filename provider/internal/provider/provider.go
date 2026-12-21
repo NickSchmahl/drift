@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/function"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -20,6 +21,8 @@ const DefaultEndpoint = "http://localhost:8080"
 type stationProvider struct {
 	version string
 }
+
+var _ provider.ProviderWithFunctions = &stationProvider{}
 
 type providerModel struct {
 	Endpoint types.String `tfsdk:"endpoint"`
@@ -66,9 +69,14 @@ func (p *stationProvider) Configure(ctx context.Context, req provider.ConfigureR
 }
 
 func (p *stationProvider) Resources(_ context.Context) []func() resource.Resource {
-	return []func() resource.Resource{newModuleResource, newSolarArrayResource, newShieldResource}
+	return []func() resource.Resource{newModuleResource, newSolarArrayResource, newShieldResource,
+		newAirlockResource, newBerthResource}
 }
 
 func (p *stationProvider) DataSources(_ context.Context) []func() datasource.DataSource {
-	return nil
+	return []func() datasource.DataSource{newManifestDataSource}
+}
+
+func (p *stationProvider) Functions(_ context.Context) []func() function.Function {
+	return []func() function.Function{newPowerFor}
 }

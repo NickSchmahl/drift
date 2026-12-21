@@ -26,6 +26,16 @@ type Object struct {
 	ModuleID   string `json:"module_id,omitempty"`
 	Capacity   int64  `json:"capacity,omitempty"`
 	Strength   int64  `json:"strength,omitempty"`
+	Model      string `json:"model,omitempty"`
+	Occupant   string `json:"occupant,omitempty"`
+	Occupied   bool   `json:"occupied,omitempty"`
+}
+
+// Manifest is the passenger list from the ferry's on-board system.
+type Manifest struct {
+	Passengers []string `json:"passengers"`
+	Cargo      []string `json:"cargo"`
+	Docked     bool     `json:"docked"`
 }
 
 // Input holds the attributes a client may set.
@@ -37,6 +47,8 @@ type Input struct {
 	ModuleID   string `json:"module_id,omitempty"`
 	Capacity   int64  `json:"capacity,omitempty"`
 	Strength   int64  `json:"strength,omitempty"`
+	Model      string `json:"model,omitempty"`
+	Occupant   string `json:"occupant,omitempty"`
 }
 
 // APIError is a rule violation reported by the world, e.g. an exceeded energy budget.
@@ -90,6 +102,12 @@ func (c *Client) Delete(ctx context.Context, collection, id string) error {
 	return c.do(ctx, http.MethodDelete, "/v1/"+collection+"/"+id, nil, nil)
 }
 
+// Manifest reads the passenger list. Only the ferry's endpoint has one.
+func (c *Client) Manifest(ctx context.Context) (*Manifest, error) {
+	var m Manifest
+	return &m, c.do(ctx, http.MethodGet, "/v1/manifest", nil, &m)
+}
+
 // Adopt marks an object as managed in code.
 func (c *Client) Adopt(ctx context.Context, id string) (*Object, error) {
 	var o Object
@@ -112,6 +130,7 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	req.Header.Set("User-Agent", "drift-station-provider")
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
 		return fmt.Errorf("Welt-API unter %s nicht erreichbar: %w", c.Endpoint, err)
