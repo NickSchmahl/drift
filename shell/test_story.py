@@ -62,6 +62,12 @@ LAB_SHIELD_TF = """resource "station_shield" "lab" {
 """
 
 
+OUTPUT_TF = """output "lab_power" {
+  value = sum(station_solar_array.lab[*].capacity)
+}
+"""
+
+
 def api(method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(API + path, data=data, method=method, headers={"Content-Type": "application/json"})
@@ -158,7 +164,7 @@ def main():
     print("        " + morning["message"])
     results.append(check("MIRA hat nachts neu gebaut", morning["data"].get("rebuilt", 0) > 0))
     results.append(check("Panel hat die Nacht überlebt", any(o["id"] == "sol-1" for o in api("GET", "/v1/station")["objects"])))
-    out = con.run("mira log | grep -c 'Apply complete'")
+    out = con.run("mira log 400 | grep -c 'Apply complete! Resources: [1-9]'")
     results.append(check("mira log zeigt echte tofu-Ausgabe", int(out.strip() or 0) > 0, out.strip()))
 
     api("POST", "/v1/story/signal", {"name": "logbook_opened"})
@@ -199,7 +205,19 @@ def main():
     con.run("cat >> labor.tf <<'EOF'\n%sEOF\necho ok" % LAB_SHIELD_TF, timeout=10)
     out = con.run("tofu apply -auto-approve -no-color | tail -1", timeout=60)
     results.append(check("Schild am Labor", "1 added" in out, out.strip()))
+    results.append(wait_step("lab_power"))
+    write_file(con, "outputs.tf", OUTPUT_TF)
+    out = con.run("tofu apply -auto-approve -no-color | tail -3", timeout=60)
+    results.append(check("output rechnet die Laborpanels zusammen", "lab_power = 60" in out, out.strip()))
+    results.append(wait_step("shield_order"))
+    con.run("sed -i 's/  strength = 80/  strength = 80\\n  depends_on = [station_solar_array.lab]/' labor.tf && echo ok")
+    out = con.run("tofu apply -auto-approve -no-color | grep -E 'Apply complete|No changes'", timeout=60)
+    results.append(check("depends_on ändert nichts an der Station", "0 added" in out or "No changes" in out, out.strip()))
     results.append(wait_step("commit_lab"))
+    book = api("GET", "/v1/handbook")
+    seen = {p["id"] for g in book["groups"] for p in g["pages"] if p["unlocked"]}
+    results.append(check("Feldhandbuch: output, depends_on, Splat, sum",
+                         {"output", "depends_on", "splat", "functions"} <= seen, " ".join(sorted(seen))))
 
     con.run("git add . && git commit -q -m 'Labor mit Panels und Schild' && git log --oneline | head -1")
     results.append(wait_step("state_list"))
@@ -215,8 +233,12 @@ def main():
     objects = api("GET", "/v1/station")["objects"]
     shields = [o for o in objects if o["kind"] == "shield"]
     results.append(check("nach dem Schauer stehen beide Schilde", len(shields) == 2, str([o["name"] for o in shields])))
-    out = con.run("mira log | grep -c 'Apply complete'")
+    out = con.run("mira log 400 | grep -c 'Apply complete! Resources: [1-9]'")
     results.append(check("MIRA hat im Schauer angewendet", int(out.strip() or 0) > 1, out.strip()))
+    panels = [o for o in objects if o["kind"] == "solar_array" and o["name"].startswith("lab")]
+    results.append(check("die vier Laborpanels stehen wieder", len(panels) == 4, str(len(panels))))
+    lost = [e for e in api("GET", "/v1/logbook?limit=1000") if e["type"] == "destroyed" and "lab-" in e["message"]]
+    results.append(check("der Schauer hat die Laborpanels zerstört", len(lost) >= 4, str(len(lost))))
 
     api("POST", "/v1/sim", {"speed": 30})
     failed = results.count(False)

@@ -55,6 +55,9 @@ func (c *ctx) milestone(text string) { c.e.say("Station", text, "milestone") }
 func (c *ctx) seen(fact string) bool { return c.e.p.Seen[fact] }
 func (c *ctx) ever(fact string) bool { return c.e.p.Ever[fact] }
 
+// applied says whether the code of the last successful tofu apply uses something, see coderead.
+func (c *ctx) applied(fact string) bool { return c.e.p.Applied[fact] }
+
 // shield returns a shield on the habitat with the given origin, or nil.
 func (c *ctx) shield(origin world.Origin) *world.Object {
 	for _, o := range c.snap.Objects {

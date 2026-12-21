@@ -76,6 +76,8 @@ type progress struct {
 	// Pages holds the unlocked handbook pages with the example that unlocked them.
 	Pages    map[string]coderead.Example `json:"pages,omitempty"`
 	LastPage string                      `json:"last_page,omitempty"`
+	// Applied holds the code facts of the last successful tofu apply: what the code uses now.
+	Applied map[string]bool `json:"applied,omitempty"`
 }
 
 func newProgress() progress {

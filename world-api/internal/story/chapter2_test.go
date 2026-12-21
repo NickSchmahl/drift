@@ -95,7 +95,35 @@ func TestChapterTwoFromStartToEnd(t *testing.T) {
 	if _, err := w.Create(labShield); err != nil {
 		t.Fatal(err)
 	}
+	wantStep(t, e, "lab_power")
+
+	const labTF = `resource "station_shield" "lab" {
+  module   = station_module.lab.id
+  strength = 80
+}
+`
+	const outputTF = `output "lab_power" {
+  value = sum(station_solar_array.lab[*].capacity)
+}
+`
+	e.Command(Command{Line: "tofu plan", Exit: 0, Config: map[string]string{"labor.tf": labTF + outputTF}})
+	wantStep(t, e, "lab_power")
+	e.Command(Command{Line: "tofu apply -auto-approve", Exit: 0, Config: map[string]string{"labor.tf": labTF + outputTF}})
+	wantStep(t, e, "shield_order")
+
+	const orderedTF = `resource "station_shield" "lab" {
+  module     = station_module.lab.id
+  strength   = 80
+  depends_on = [station_solar_array.lab]
+}
+`
+	e.Command(Command{Line: "tofu apply -auto-approve", Exit: 1, Config: map[string]string{"labor.tf": orderedTF + outputTF}})
+	wantStep(t, e, "shield_order")
+	e.Command(Command{Line: "tofu apply -auto-approve", Exit: 0, Config: map[string]string{"labor.tf": orderedTF + outputTF}})
 	wantStep(t, e, "commit_lab")
+	if p := pages(e); !p["output"].Unlocked || !p["depends_on"].Unlocked || !p["splat"].Unlocked {
+		t.Fatalf("Feldhandbuch: output, depends_on und Splat erwartet")
+	}
 
 	w.Heartbeat(world.RepoStatus{Clean: false, Commits: 4})
 	wantStep(t, e, "commit_lab")
@@ -119,6 +147,12 @@ func TestChapterTwoFromStartToEnd(t *testing.T) {
 		}
 		if w.Snapshot().Reconcile.Pending {
 			added := 0
+			// Wie tofu mit depends_on: erst die Panels, dann der Schild.
+			for i := len(w.List(world.KindSolarArray)) - 1; i < labPanels; i++ {
+				if _, err := w.Create(world.Object{Kind: world.KindSolarArray, Name: "lab", ModuleID: lab.ID, Capacity: 15}); err == nil {
+					added++
+				}
+			}
 			if len(w.List(world.KindShield)) < 2 {
 				if _, err := w.Create(labShield); err == nil {
 					added++
@@ -127,6 +161,9 @@ func TestChapterTwoFromStartToEnd(t *testing.T) {
 			w.ReportReconcile(world.ReconcileRun{OK: true, Added: added})
 		}
 		w.Advance(10)
+	}
+	if n := len(w.List(world.KindSolarArray)); n != labPanels+1 {
+		t.Fatalf("Die Panels am Labor wurden zerstört und neu gebaut: %d Panels", n)
 	}
 	s := e.State()
 	if !s.Complete || s.Next != "" || len(s.Recap) == 0 {

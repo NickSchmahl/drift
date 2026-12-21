@@ -13,8 +13,8 @@ func chapterTwo() chapter {
 	return chapter{
 		title: "Kapitel 2 · Das Labor",
 		steps: []step{
-			stepImportHabitat(), stepDockLab(), stepLabPanels(), stepLabShield(), stepCommitLab(),
-			stepStateList(), stepLabShower(),
+			stepImportHabitat(), stepDockLab(), stepLabPanels(), stepLabShield(), stepLabPower(),
+			stepShieldOrder(), stepCommitLab(), stepStateList(), stepLabShower(),
 		},
 		complete: func(c *ctx) {
 			c.mira(
@@ -31,6 +31,8 @@ func chapterTwo() chapter {
 			"Eine Referenz wie `station_module.habitat.id` verbindet Ressourcen. tofu baut daraus die Reihenfolge.",
 			"`count` baut mehrere gleiche Ressourcen aus einem Block, `count.index` unterscheidet sie.",
 			"Jeder Schild zieht Energie. Reicht sie nicht, sagt es die Diagnose, bevor etwas gebaut wird.",
+			"Ein `output` lässt den Code ausrechnen, was du sonst ablesen müsstest.",
+			"Wo keine Referenz die Reihenfolge verrät, schreibt `depends_on` sie hin. Deshalb kamen im Schauer erst die Panels, dann der Schild.",
 			"`tofu state list` zeigt alles, was tofu verwaltet.",
 			"Vier kleine Panels fallen nicht auf einmal aus. Redundanz schlägt Größe.",
 		},
@@ -194,6 +196,51 @@ func stepLabShield() step {
 	}
 }
 
+func stepLabPower() step {
+	return step{
+		id:        "lab_power",
+		objective: "Lass den Code ausrechnen, was die Laborpanels liefern: output",
+		enter: func(c *ctx) {
+			c.mira(
+				"Der Schild steht. Kurze Frage, bevor es ins Logbuch geht: Was liefern die vier Panels zusammen?",
+				"Du könntest oben ablesen oder im Kopf rechnen. Oder du lässt es den Code sagen. Dann stimmt es auch noch, wenn ein fünftes Panel dazukommt.",
+			)
+		},
+		done: func(c *ctx) bool { return c.applied("block:output") },
+		hints: []string{
+			"Wo zeigt tofu nach einem `apply` Werte an, die du nicht selbst eingetippt hast?",
+			"Ein `output`-Block: `output \"lab_power\" { value = ... }`. Nach `tofu apply` steht der Wert unten, später zeigt ihn `tofu output`.",
+			"Alle Kapazitäten auf einmal: `station_solar_array.lab[*].capacity`. Zusammenzählen mit `sum(...)`. Also `value = sum(station_solar_array.lab[*].capacity)`.",
+		},
+		situational: []situational{
+			{when: planOnly, text: "Ein Output landet erst mit `tofu apply` im State. Der Plan zeigt ihn als „Changes to Outputs“."},
+		},
+	}
+}
+
+func stepShieldOrder() step {
+	return step{
+		id:        "shield_order",
+		objective: "Sag tofu, dass der Laborschild die Panels braucht: depends_on",
+		enter: func(c *ctx) {
+			c.mira(
+				"Gut, jetzt steht es im Code und nicht nur in meinem Kopf. Etwas anderes macht mir Sorgen: Dein Laborschild zeigt auf das Labor, nicht auf die Panels.",
+				"Fällt heute alles am Labor auf einmal, baue ich alles auf einmal neu. Was nicht voneinander abhängt, baut tofu gleichzeitig. Kommt der Schild vor den Panels dran, reicht die Energie nicht.",
+				"Aus dem Code kann tofu das nicht ablesen. Du musst es hinschreiben.",
+			)
+		},
+		done: func(c *ctx) bool { return c.applied("meta:depends_on") },
+		hints: []string{
+			"Woran erkennt tofu sonst, was zuerst gebaut werden muss?",
+			"An Referenzen. Wo keine ist, hilft `depends_on = [...]` im Block des Laborschilds.",
+			"`depends_on = [station_solar_array.lab]` meint alle vier Panels. `tofu apply` ändert dabei nichts an der Station, nur die Reihenfolge für später.",
+		},
+		situational: []situational{
+			{when: planOnly, text: "„No changes“ ist hier richtig. Trotzdem `tofu apply`, damit es im State steht."},
+		},
+	}
+}
+
 func stepCommitLab() step {
 	return step{
 		id:        "commit_lab",
@@ -257,13 +304,16 @@ func stepLabShower() step {
 			hits := []world.ScriptedHit{
 				{After: 1 * minute, Damage: 35, Target: lab},
 				{After: 2 * minute, Damage: 30, Target: habitat},
+				// Ein Brocken nimmt den Schild, dahinter die Trümmerwolke alle vier Panels:
+				// MIRA muss alles am Labor neu bauen, in der Reihenfolge aus depends_on.
 				{After: 3.5 * minute, Damage: 400, Target: lab},
-				{After: 5 * minute, Damage: 40, Target: lab},
 			}
-			if panels := c.attached(world.KindSolarArray, lab); len(panels) > 0 {
-				hits = append(hits, world.ScriptedHit{After: 6.5 * minute, Damage: 60, Target: panels[0].ID})
+			for _, p := range c.attached(world.KindSolarArray, lab) {
+				hits = append(hits, world.ScriptedHit{After: 3.5 * minute, Damage: 400, Target: p.ID})
 			}
-			hits = append(hits, world.ScriptedHit{After: 8 * minute, Damage: 400, Target: habitat})
+			hits = append(hits,
+				world.ScriptedHit{After: 6 * minute, Damage: 40, Target: lab},
+				world.ScriptedHit{After: 8 * minute, Damage: 400, Target: habitat})
 			c.schedule(8*minute, 9*minute, hits...)
 		},
 		done:  func(c *ctx) bool { return c.seen(factShowerEnd) },

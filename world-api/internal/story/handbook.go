@@ -719,6 +719,12 @@ func (e *Engine) tofuCalls(c Command) {
 		case "plan", "apply", "test":
 			e.handbookFromCode(read(), call.sub == "test")
 		}
+		if call.sub == "apply" && !call.flag("destroy") && !call.flag("refresh-only") {
+			e.p.Applied = map[string]bool{}
+			for f := range read() {
+				e.p.Applied[f] = true
+			}
+		}
 		e.achievementsFromCall(call, read())
 	}
 	// What the world logged during this line belongs to it and to nothing after.

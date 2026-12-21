@@ -1,6 +1,6 @@
 # Kapitel 2 komplett, im Anschluss an chapter1.txt (die Welt muss Kapitel 1 abgeschlossen haben).
 # Im Menü „Weiter: Kapitel 2“, dann Habitat importieren, Labor andocken, Panels mit count,
-# Schild, commit, state list und der Schauer. Dauert etwa drei Minuten.
+# Schild, output, depends_on, commit, state list und der Schauer. Dauert etwa vier Minuten.
 wait 3
 shot 01-menue
 press Down
@@ -32,11 +32,23 @@ shot 05-panels
 type cat >> labor.tf <<'EOF'\n\nresource "station_shield" "lab" {\n  name     = "lab"\n  module   = station_module.lab.id\n  strength = 80\n}\nEOF\n
 type tofu apply -auto-approve -no-color | tail -1\n
 wait 10
+
+# Was liefern die Panels? output
+type cat > outputs.tf <<'EOF'\noutput "lab_power" {\n  value = sum(station_solar_array.lab[*].capacity)\n}\nEOF\n
+type tofu apply -auto-approve -no-color | tail -3\n
+wait 10
+shot 06a-output
+
+# Erst die Panels, dann der Schild: depends_on
+type sed -i 's/  strength = 80/  strength = 80\\n  depends_on = [station_solar_array.lab]/' labor.tf && tail -6 labor.tf\n
+type tofu apply -auto-approve -no-color | tail -1\n
+wait 10
+shot 06b-depends-on
 type git add . && git commit -q -m "Labor" && git log --oneline | head -3\n
 wait 4
 type tofu state list\n
 wait 4
-shot 06-state-list
+shot 06c-state-list
 press F1
 wait 3
 shot 07-station
