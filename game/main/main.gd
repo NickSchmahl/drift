@@ -31,6 +31,8 @@ var _quitting := false
 
 func _ready() -> void:
 	Controls.install()
+	get_window().size_changed.connect(_fit_scale)
+	_fit_scale()
 	get_tree().set_auto_accept_quit(false)
 
 	var link := station.link
@@ -277,3 +279,18 @@ func _update_input() -> void:
 	device.locked = modal
 	station.dialogue.paused = menu.visible
 	station.zoom_enabled = not modal
+
+
+## Ganzzahlig skalieren, solange das Bild das Fenster fast füllt (scharfe, gleich große Pixel).
+## Sonst stufenlos: Ein Fenster zwischen zwei Stufen, etwa auf einem Retina-Display, bekäme
+## ganzzahlig einen breiten schwarzen Rand.
+func _fit_scale() -> void:
+	var win := get_window()
+	var base := Vector2(win.content_scale_size)
+	if base.x <= 0.0 or base.y <= 0.0:
+		return
+	var ratio := minf(win.size.x / base.x, win.size.y / base.y)
+	var integer := ratio >= 1.0 and floorf(ratio) / ratio >= 0.9
+	win.content_scale_stretch = (
+		Window.CONTENT_SCALE_STRETCH_INTEGER if integer else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+	)
