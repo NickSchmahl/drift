@@ -56,6 +56,8 @@ var achievementDefs = []achievementDef{
 	{id: "expected_red", title: "Rot war gewollt", text: "Ein Test mit `expect_failures`, der besteht."},
 	{id: "rtfm", title: "RTFM", text: "Nachgelesen, was der Provider kann: `tofu providers schema` oder `tofu metadata functions`."},
 	{id: "read_first", title: "Erst lesen, dann schreiben", text: "`-refresh-only` vor dem nächsten `apply`."},
+	{id: "one_aboard", title: "Einer bleibt an Bord", text: "Die Passagierliste wurde kürzer, und tofu wollte keine belegte Koje abreißen."},
+	{id: "gapless", title: "Lückenlos", text: "Den Habitat-Schild getauscht, ohne dass der Staub das Habitat traf: erst der neue, dann weg mit dem alten."},
 	{id: "moved_no_demolition", title: "Umzug ohne Abriss", text: "Mit einem `moved`-Block angewendet, ohne dass etwas abgerissen wurde."},
 	{id: "let_go", title: "Loslassen", text: "Etwas mit `removed` abgegeben, ohne es zu zerstören."},
 	{id: "scrap_collector", title: "Schrottsammlerin", text: fmt.Sprintf("%d Teile mit `import`-Blöcken in einem `apply` übernommen.", scrapCollectorMin)},

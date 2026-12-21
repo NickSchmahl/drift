@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"sync"
 
 	"github.com/NickSchmahl/drift/world-api/internal/coderead"
@@ -215,7 +214,7 @@ func (e *Engine) Signal(name string) error {
 // Command records a command line the player ran.
 func (e *Engine) Command(c Command) {
 	e.enqueue(func() {
-		if strings.HasPrefix(strings.TrimSpace(c.Line), "tofu") {
+		if runsTofu(c.Line) {
 			e.p.LastFailed = c.Exit != 0
 			if c.Exit == 0 {
 				e.p.LastToolError = ""
@@ -224,6 +223,9 @@ func (e *Engine) Command(c Command) {
 		facts := commandFacts(c)
 		for _, f := range facts {
 			e.learn(f)
+			if f == factTofuApplyOK {
+				e.count(countApplies, 1)
+			}
 		}
 		e.achievementsFromCommand(c, facts)
 		e.tofuCalls(c)
@@ -232,7 +234,10 @@ func (e *Engine) Command(c Command) {
 
 // ToolError records a rule violation a tool ran into, so hints can refer to it.
 func (e *Engine) ToolError(code string) {
-	e.enqueue(func() { e.p.LastToolError = code })
+	e.enqueue(func() {
+		e.p.LastToolError = code
+		e.count("error:"+code, 1)
+	})
 }
 
 // Hint returns the next hint for the current step and adds it to the dialogue.

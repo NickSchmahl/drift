@@ -13,6 +13,12 @@ import (
 // the reconcile loop on, and the story complete.
 func afterChapterOne(t *testing.T) (*world.World, *Engine) {
 	t.Helper()
+	return afterChapter(t, 0)
+}
+
+// afterChapter is afterChapterOne, with the story at the end of chapter index (0-based).
+func afterChapter(t *testing.T, index int) (*world.World, *Engine) {
+	t.Helper()
 	cfg := world.DefaultConfig(1)
 	cfg.Hazards = world.HazardsStory
 	w, err := world.New(cfg, nil, nil)
@@ -35,7 +41,8 @@ func afterChapterOne(t *testing.T) (*world.World, *Engine) {
 	}
 
 	p := newProgress()
-	p.Step = len(chapterOne().steps) - 1
+	p.Chapter = index
+	p.Step = len(campaign()[index].steps) - 1
 	p.Complete = true
 	p.Ever[factTofuInitOK] = true
 	saved, _ := json.Marshal(p)
@@ -166,18 +173,11 @@ func TestChapterTwoFromStartToEnd(t *testing.T) {
 		t.Fatalf("Die Panels am Labor wurden zerstört und neu gebaut: %d Panels", n)
 	}
 	s := e.State()
-	if !s.Complete || s.Next != "" || len(s.Recap) == 0 {
-		t.Fatalf("Kapitel 2 abgeschlossen, ohne weiteres Kapitel: %+v", s)
+	if !s.Complete || s.Next != chapterThree().title || len(s.Recap) == 0 {
+		t.Fatalf("Kapitel 2 abgeschlossen, Kapitel 3 angeboten: %+v", s)
 	}
 	if w.Sim().Hazards != world.HazardsRandom {
 		t.Fatal("Nach Kapitel 2 kommen die Schauer frei")
-	}
-
-	// Ein weiteres next_chapter ändert nichts.
-	_ = e.Signal(signalNextChapter)
-	e.Sync()
-	if got := e.State(); !got.Complete || got.Chapter != s.Chapter {
-		t.Fatalf("Nach dem letzten Kapitel bleibt es beim freien Spiel: %+v", got)
 	}
 }
 

@@ -43,6 +43,16 @@ var clientSignals = map[string]bool{factDeviceOpened: true, factLogbookOpened: t
 // segmentSplit separates the parts of a command line: a && b, a; b, a | b.
 var segmentSplit = regexp.MustCompile(`&&|\|\||;|\|`)
 
+// runsTofu reports whether a part of the command line calls tofu, e.g. `cd x && tofu apply`.
+func runsTofu(line string) bool {
+	for _, seg := range segmentSplit.Split(line, -1) {
+		if args := strings.Fields(seg); len(args) > 0 && args[0] == "tofu" {
+			return true
+		}
+	}
+	return false
+}
+
 // commandFacts turns a command line into facts. A failed line only counts its failures:
 // with `a && b` we cannot tell which part failed, so nothing in it counts as success.
 func commandFacts(c Command) []string {

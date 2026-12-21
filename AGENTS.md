@@ -61,6 +61,6 @@ Pixel-Art wird per Code gezeichnet, **ohne Abhängigkeiten**: reines Python, PNG
 - Welt-API: `cd world-api && go test -race ./...`. Docker-Build in der Cloud wie bei der Shell mit `--network host`, Proxy-Argument und CA-Secret.
 - Provider: `provider/test-e2e.sh` (echtes `tofu` gegen echte Welt-API, ohne Netz).
 - Shell der Bordkonsole: `shell/test.sh` baut den Container, startet ihn auf Testports und prüft Handshake, Größenänderung, Farben, Einfügen, `vim`, Werkzeuge (auch `nano`) und `tofu init` mit `drift/station` über TCP, genau wie das Spiel. Der Build braucht den benannten Kontext `provider-src` (macht `test.sh` und `compose.yaml`).
-- Story ohne Godot: `python3 shell/test_story.py` spielt Kapitel 1 über die echte Konsole und die Welt-API durch (Stack muss laufen, startet ein neues Spiel).
-- Story im Spiel: `tools/dev/play.sh game/dev/scenarios/chapter1.txt` spielt Kapitel 1 in Godot durch (etwa vier Minuten, startet ein neues Spiel über das Menü), danach `game/dev/scenarios/chapter2.txt` Kapitel 2 (setzt das Ende von Kapitel 1 voraus). Screenshots ansehen, `godot.log` prüfen.
-- `shell/test_story.py` spielt Kapitel 1 und 2 (mit echtem `tofu`: Import, Referenzen, `count`).
+- Story ohne Godot: `python3 shell/test_story.py` spielt Kapitel 1 bis 3 über die echte Konsole und die Welt-API durch, mit echtem `tofu` (Import, Referenzen, `count`, zweiter Provider, `for_each`, `moved`, `create_before_destroy`). Stack muss laufen, startet ein neues Spiel, dauert etwa sechs Minuten.
+- Story im Spiel: `tools/dev/play.sh game/dev/scenarios/chapter1.txt` spielt Kapitel 1 in Godot durch (etwa vier Minuten, startet ein neues Spiel über das Menü), danach `chapter2.txt` und `chapter3.txt` (setzen jeweils das Ende des Kapitels davor voraus). Screenshots ansehen, `godot.log` prüfen.
+- Provider-Test und Welt-API ohne Story: Mit `DRIFT_DEV=1` steuert `POST /v1/dev/ferry` die Fähre und den Staubstrom (macht `provider/test-e2e.sh`).

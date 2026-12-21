@@ -109,7 +109,7 @@ func (c *ctx) morningLen(key string) int {
 }
 
 // campaign is every chapter in order.
-func campaign() []chapter { return []chapter{chapterOne(), chapterTwo()} }
+func campaign() []chapter { return []chapter{chapterOne(), chapterTwo(), chapterThree()} }
 
 const (
 	habitat = "mod-1"

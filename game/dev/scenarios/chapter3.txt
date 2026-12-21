@@ -1,0 +1,51 @@
+# Kapitel 3 komplett, im Anschluss an chapter2.txt (die Welt muss Kapitel 2 abgeschlossen haben).
+# Im Menü „Weiter: Kapitel 3“, dann Passagierliste über einen zweiten Provider, Dock mit
+# geschützter Schleuse, Kojen mit for_each, Andocken (Oskar fliegt zurück) und der Mk2-Tausch
+# im Staubstrom mit create_before_destroy. Dauert etwa drei Minuten.
+wait 3
+shot 01-menue
+press Down
+press Enter
+wait 6
+shot 02-kapitel-drei
+
+# Passagierliste: zweiter Provider mit alias, data-Block
+press F1
+wait 2
+type cat > faehre.tf <<'EOF'\nprovider "station" {\n  alias    = "ferry"\n  endpoint = "http://world-api:8080/ferry"\n}\n\ndata "station_manifest" "ferry" {\n  provider = station.ferry\n}\n\noutput "passengers" {\n  value = data.station_manifest.ferry.passengers\n}\nEOF\n
+type tofu apply -auto-approve -no-color | tail -7\n
+wait 10
+shot 03-passagierliste
+
+# Dock und Schleuse, die nie aus Versehen weg darf
+type cat > dock.tf <<'EOF'\nresource "station_module" "dock" {\n  name   = "dock"\n  kind   = "dock"\n  parent = station_module.habitat.id\n  port   = "south"\n}\n\nresource "station_airlock" "dock" {\n  module = station_module.dock.id\n\n  lifecycle {\n    prevent_destroy = true\n  }\n}\nEOF\n
+type tofu apply -auto-approve -no-color | grep Apply\n
+wait 10
+shot 04-dock
+
+# Kojen aus der Liste, je Name eine
+type cat > kojen.tf <<'EOF'\nresource "station_berth" "crew" {\n  for_each = toset(data.station_manifest.ferry.passengers)\n  name     = each.key\n  module   = station_module.habitat.id\n  occupant = each.key\n}\nEOF\n
+type tofu apply -auto-approve -no-color | grep Apply\n
+wait 10
+shot 05-angedockt
+
+# Oskar fliegt zurück: nur seine Koje geht
+type tofu plan -no-color | grep -E 'destroyed|Plan'\n
+wait 8
+type tofu apply -auto-approve -no-color | grep Apply\n
+wait 10
+shot 06-oskar
+
+# Mk2 im Staubstrom: erst rechnen, dann ohne Lücke tauschen
+type cat > strom.tf <<'EOF'\nlocals {\n  swap_draw = provider::station::power_for("mk1", 80) + provider::station::power_for("mk2", 80)\n}\n\nresource "station_solar_array" "spare" {\n  name     = "spare"\n  module   = station_module.habitat.id\n  capacity = 60\n}\n\noutput "swap_draw" {\n  value = local.swap_draw\n}\nEOF\n
+type cat > schild.tf <<'EOF'\nresource "station_shield" "habitat" {\n  name       = "habitat"\n  module     = station_module.habitat.id\n  strength   = 80\n  model      = "mk2"\n  depends_on = [station_solar_array.spare]\n\n  lifecycle {\n    create_before_destroy = true\n  }\n}\nEOF\n
+type tofu apply -auto-approve -no-color | grep -E 'Apply|swap_draw'\n
+wait 4
+shot 07-mk2-laeuft-an
+wait 12
+shot 08-mk2
+press F1
+wait 3
+shot 09-station
+wait 5
+shot 10-kapitel-geschafft

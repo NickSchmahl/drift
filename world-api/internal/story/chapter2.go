@@ -26,7 +26,7 @@ func chapterTwo() chapter {
 				c.milestone("Gefahren umschalten fehlgeschlagen: " + err.Error())
 			}
 		},
-		freePlay: "Freies Spiel: Bau die Station aus, alles als Code. Kapitel 3 folgt.",
+		freePlay: "Freies Spiel. Kapitel 3 wartet: {key:menu} und dann „Weiter“.",
 		recap: []string{
 			"Eine Referenz wie `station_module.habitat.id` verbindet Ressourcen. tofu baut daraus die Reihenfolge.",
 			"`count` baut mehrere gleiche Ressourcen aus einem Block, `count.index` unterscheidet sie.",

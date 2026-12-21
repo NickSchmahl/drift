@@ -51,7 +51,7 @@ class Console:
         marker = "M%d" % (time.time() * 1e6 % 1e9)
         # Marker per printf zusammensetzen, damit das Echo der Eingabe nicht passt.
         self.send("printf '%%s\\n' %s-begin; %s; printf '%%s\\n' %s-end\r" % (marker, cmd, marker))
-        m = self.read_until((r"(?s)[\r\n]%s-begin\r?\n(.*?)\r?\n%s-end" % (marker, marker)).encode(), timeout)
+        m = self.read_until((r"(?s)[\r\n]%s-begin\r?\n(.*?)\r?\n?%s-end" % (marker, marker)).encode(), timeout)
         return m.group(1).decode(errors="replace").replace("\r", "")
 
 

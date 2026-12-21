@@ -1,4 +1,4 @@
-"""Kapitel 1 und 2 ohne Godot durchspielen: echte Konsole (TCP wie das Spiel) und echte Welt-API.
+"""Kapitel 1 bis 3 ohne Godot durchspielen: echte Konsole (TCP wie das Spiel) und echte Welt-API.
 
 Prüft das Zusammenspiel von Story, Shell, tofu, git und MIRAs Abgleich-Schleife.
 ACHTUNG: startet ein neues Spiel. Der alte Stand von ~/station landet in ~/archiv.
@@ -64,6 +64,98 @@ LAB_SHIELD_TF = """resource "station_shield" "lab" {
 
 OUTPUT_TF = """output "lab_power" {
   value = sum(station_solar_array.lab[*].capacity)
+}
+"""
+
+
+FERRY_TF = """provider "station" {
+  alias    = "ferry"
+  endpoint = "http://world-api:8080/ferry"
+}
+
+data "station_manifest" "ferry" {
+  provider = station.ferry
+}
+
+output "passengers" {
+  value = data.station_manifest.ferry.passengers
+}
+"""
+
+DOCK_TF = """resource "station_module" "dock" {
+  name   = "dock"
+  kind   = "dock"
+  parent = station_module.habitat.id
+  port   = "south"
+}
+
+resource "station_airlock" "dock" {
+  module = station_module.dock.id
+%s}
+"""
+
+GUARD = """
+  lifecycle {
+    prevent_destroy = true
+  }
+"""
+
+BERTHS_COUNT_TF = """resource "station_berth" "crew" {
+  count    = length(data.station_manifest.ferry.passengers)
+  name     = data.station_manifest.ferry.passengers[count.index]
+  module   = station_module.habitat.id
+  occupant = data.station_manifest.ferry.passengers[count.index]
+}
+"""
+
+BERTHS_FOR_EACH_TF = """resource "station_berth" "crew" {
+  for_each = toset(data.station_manifest.ferry.passengers)
+  name     = each.key
+  module   = station_module.habitat.id
+  occupant = each.key
+}
+
+moved {
+  from = station_berth.crew[0]
+  to   = station_berth.crew["juno"]
+}
+
+moved {
+  from = station_berth.crew[2]
+  to   = station_berth.crew["tamsin"]
+}
+
+moved {
+  from = station_berth.crew[3]
+  to   = station_berth.crew["ilka"]
+}
+"""
+
+MK2_TF = """resource "station_shield" "habitat" {
+  name     = "habitat"
+  module   = "mod-1"
+  strength = 80
+  model    = "mk2"
+%s
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+"""
+
+POWER_TF = """locals {
+  # Beim Tausch ziehen alter und neuer Schild gleichzeitig.
+  swap_draw = provider::station::power_for("mk1", 80) + provider::station::power_for("mk2", 80)
+}
+
+resource "station_solar_array" "spare" {
+  name     = "spare"
+  module   = station_module.habitat.id
+  capacity = 60
+}
+
+output "swap_draw" {
+  value = local.swap_draw
 }
 """
 
@@ -239,6 +331,72 @@ def main():
     results.append(check("die vier Laborpanels stehen wieder", len(panels) == 4, str(len(panels))))
     lost = [e for e in api("GET", "/v1/logbook?limit=1000") if e["type"] == "destroyed" and "lab-" in e["message"]]
     results.append(check("der Schauer hat die Laborpanels zerstört", len(lost) >= 4, str(len(lost))))
+
+    # --- Kapitel 3: Die Fähre ---
+    api("POST", "/v1/sim", {"speed": 30})
+    results.append(check("Kapitel 3 wird angeboten", api("GET", "/v1/story").get("next") == "Kapitel 3 · Die Fähre"))
+    api("POST", "/v1/story/signal", {"name": "next_chapter"})
+    results.append(wait_step("ferry_contact"))
+    out = con.run("curl -s http://world-api:8080/v1/manifest | jq -r .error.summary")
+    results.append(check("die Station verweist auf die Fähre", "keine Passagierliste" in out, out.strip()))
+    write_file(con, "faehre.tf", FERRY_TF)
+    out = con.run("tofu apply -auto-approve -no-color | tail -8", timeout=60)
+    results.append(check("Passagierliste über den zweiten Provider", '"oskar"' in out, out.strip()[-160:]))
+    results.append(wait_step("dock"))
+
+    write_file(con, "dock.tf", DOCK_TF % "")
+    out = con.run("tofu apply -auto-approve -no-color | grep 'Apply complete'", timeout=60)
+    results.append(check("Dock und Schleuse gebaut", "2 added" in out, out.strip()))
+    results.append(wait_step("airlock_guard"))
+    write_file(con, "dock.tf", DOCK_TF % GUARD)
+    out = con.run("tofu apply -auto-approve -no-color | grep -E 'Apply complete|No changes'", timeout=60)
+    results.append(check("prevent_destroy ändert nichts an der Station", "No changes" in out or "0 added" in out, out.strip()))
+    results.append(wait_step("berths"))
+    out = con.run("tofu plan -destroy -no-color 2>&1 | grep -m1 -o 'cannot be destroyed'", timeout=60)
+    results.append(check("prevent_destroy hält tofu destroy auf", "cannot be destroyed" in out, out.strip()))
+
+    write_file(con, "kojen.tf", BERTHS_COUNT_TF)
+    out = con.run("tofu apply -auto-approve -no-color | grep 'Apply complete'", timeout=60)
+    results.append(check("vier Kojen mit count", "4 added" in out, out.strip()))
+    results.append(wait_step("one_leaves"))
+    ferry = api("GET", "/v1/station")["ferry"]
+    results.append(check("angedockt, Oskar wieder an Bord", ferry["docked"] and "oskar" not in ferry["passengers"], str(ferry)))
+    out = con.run("tofu plan -no-color | grep -E 'must be replaced|will be destroyed|Plan:'", timeout=60)
+    results.append(check("count: Kojen rücken auf", "must be replaced" in out, out.strip().replace("\n", " | ")[:200]))
+    # Roh senden, damit die Shell den echten Exit-Status von tofu meldet (run() hängt printf an).
+    con.send("tofu apply -auto-approve -no-color > ~/kojen.log 2>&1\r")
+    con.run("echo ok", timeout=60)
+    out = con.run("grep -m2 -E 'Koje belegt|Hat schon eine Koje' ~/kojen.log")
+    results.append(check("nach dem gescheiterten apply bleibt der Schritt", step() == "one_leaves", step()))
+    results.append(check("die Station lehnt den Abriss belegter Kojen ab", "Koje" in out, out.strip()))
+    hint = api("POST", "/v1/story/hint")["text"]
+    results.append(check("MIRA erklärt das Aufrücken", "count" in hint, hint[:120]))
+    write_file(con, "kojen.tf", BERTHS_FOR_EACH_TF)
+    out = con.run("tofu plan -no-color | grep -E 'has moved to|Plan:'", timeout=60)
+    results.append(check("moved: Kojen ziehen um, nur Oskars fällt weg", "has moved to" in out, out.strip().replace("\n", " | ")[:240]))
+    out = con.run("tofu apply -auto-approve -no-color | grep 'Apply complete'", timeout=60)
+    results.append(check("nach dem Umbau keine belegte Koje angefasst", "Apply complete" in out, out.strip()))
+    results.append(wait_step("mk2_swap"))
+    berths = sorted(o["occupant"] for o in api("GET", "/v1/station")["objects"] if o["kind"] == "berth")
+    results.append(check("Juno, Tamsin und Ilka in ihren Kojen", berths == ["ilka", "juno", "tamsin"], str(berths)))
+    results.append(check("kein „Einer bleibt an Bord“ nach der count-Falle", not unlocked("one_aboard")))
+
+    write_file(con, "schild.tf", MK2_TF % "")
+    out = con.run("tofu apply -auto-approve -no-color 2>&1 | grep -m1 -o 'Energiebudget überschritten'", timeout=60)
+    results.append(check("beim Tausch reicht die Energie nicht", "Energie" in out, out.strip()))
+    write_file(con, "strom.tf", POWER_TF)
+    write_file(con, "schild.tf", MK2_TF % "  depends_on = [station_solar_array.spare]\n")
+    out = con.run("tofu apply -auto-approve -no-color | grep --color=never -E 'Apply complete|swap_draw'", timeout=120)
+    results.append(check("Mk2 per create_before_destroy, power_for rechnet", "swap_draw = 100" in out and "1 destroyed" in out,
+                         out.strip().replace("\n", " | ")))
+    results.append(wait_for("Kapitel 3 abgeschlossen", lambda: api("GET", "/v1/story")["complete"], timeout=60))
+    dust = [e for e in api("GET", "/v1/logbook?limit=1000") if e["type"] == "hit" and (e.get("data") or {}).get("dust")]
+    results.append(check("kein Staubtreffer", not dust, str(len(dust))))
+    results.append(check("Erfolg „Lückenlos“", unlocked("gapless")))
+    book = api("GET", "/v1/handbook")
+    seen = {p["id"] for g in book["groups"] for p in g["pages"] if p["unlocked"]}
+    want = {"alias", "data", "for_each", "moved", "prevent_destroy", "create_before_destroy", "locals", "provider_function"}
+    results.append(check("Feldhandbuch: Seiten aus Kapitel 3", want <= seen, " ".join(sorted(want - seen))))
 
     api("POST", "/v1/sim", {"speed": 30})
     failed = results.count(False)

@@ -121,7 +121,7 @@ Viele Lektionen brauchen etwas im Provider, das es noch nicht gibt. Alles im Ter
 | `data "station_debris"` (Wrackteile im Umkreis) | Data Source | `import` mit `for_each`, `-generate-config-out` |
 | `ephemeral "station_dock_code"` (Andock-Code für ein Schiff, gilt nur kurz) | Ephemeral Resource | Geheimnisse ohne State |
 | `access_code_wo` an der Luftschleuse | Write-only-Attribut | Geheimnisse ohne State |
-| `provider::station::power_for(strength)`, `provider::station::opposite(port)` | Provider-Funktionen | Funktionen aus dem Provider |
+| `provider::station::power_for(model, strength)` (gibt es), `provider::station::opposite(port)` | Provider-Funktionen | Funktionen aus dem Provider |
 | Version `0.2.0` mit Breaking Change (z. B. `capacity` heißt jetzt `output_kw`) | neue Provider-Version im Mirror | Version-Constraints, Lockfile, `init -upgrade` |
 | zweiter Endpunkt: die Versorgungsfähre mit eigener Welt-API-Adresse | Provider-Konfiguration | `alias`, `provider = station.ferry`, `for_each` über Provider |
 | `data "station_manifest"` (Ladeliste und Passagiere der Fähre) | Data Source | Daten von außen als Eingabe für `for_each` |
@@ -147,23 +147,27 @@ Viele Lektionen brauchen etwas im Provider, das es noch nicht gibt. Alles im Ter
 
 ### Kapitel 1 und 2 (gibt es)
 
-Bleiben, wie sie sind. In Kapitel 2 kommen zwei kleine Aufgaben dazu, beide aus einer Lage heraus:
+Bleiben, wie sie sind. In Kapitel 2 kommen zwei kleine Aufgaben dazu, beide aus einer Lage heraus (umgesetzt):
 
 - MIRA fragt nach der freien Energie fürs Labor. Statt im Logbuch zu rechnen, gibt der Code sie aus: `output`.
 - Nach dem schweren Schauer scheitert der Wiederaufbau am Energiebudget, weil tofu den Schild vor dem Panel baut (schon beobachtet, `plan.md` M3). Die Abhängigkeit hinschreiben: `depends_on`.
 
-### Kapitel 3 · Die Fähre
+### Kapitel 3 · Die Fähre (gibt es)
 
-Die Basis schickt die Versorgungsfähre mit Ersatzteilen und vier neuen Leuten, darunter die Technikerin Juno. Die Drift-7 hat kein Dock mit Schleuse, zu wenig Kojen und zu wenig Energie, und in zwei Tagen ist die Fähre da.
+Die Basis schickt die Versorgungsfähre mit Ersatzteilen, einem neuen Schildtyp und vier Leuten: Juno, Oskar, Tamsin und Ilka. Die Drift-7 hat kein Dock, keine Schleuse und keine Kojen.
 
 | Was passiert | Was man dabei benutzt |
 | --- | --- |
-| Funkkontakt: Die Fähre hat ein eigenes Bordsystem. Ihre Ladeliste lesen, ohne etwas an der Fähre zu bauen | zweiter `provider` mit `alias`, `data "station_manifest"` mit `provider = station.ferry` |
-| Dock und Schleuse anbauen. MIRA: „Die Schleuse darf nie aus Versehen weg.“ Später will ein Umbau sie ersetzen, und tofu weigert sich | `prevent_destroy` |
-| Kojen für die Neuen, Namen aus der Ladeliste. Wer `count` nimmt, erlebt am nächsten Tag: Einer bleibt an Bord, die Liste wird kürzer, alle Kojen dahinter rutschen eine Nummer auf, und tofu will Kojen abreißen, in denen schon jemand schläft | `for_each`, `toset`, Werte aus einer Data Source |
-| Reicht die Energie? Erst rechnen, dann bauen | `locals`, `sum`, Provider-Funktion `provider::station::power_for` |
-| Die Fähre bringt einen stärkeren Schildtyp. Tausch am Dock, während der angekündigte Schauer kommt | `create_before_destroy` (ohne: eine Lücke, ein Treffer, deterministisch) |
-| Ernstfall: Andocken im Schauer | alles davon gleichzeitig |
+| Funkkontakt: Die Fähre hat ein eigenes Bordsystem (`http://world-api:8080/ferry`), das nur seine Passagierliste herausgibt. Die Station selbst verweist dorthin | zweiter `provider` mit `alias`, `data "station_manifest"` mit `provider = station.ferry`, `output` |
+| Dock und Schleuse anbauen | `station_module` (dock), `station_airlock` |
+| MIRA: „Die Schleuse darf nie aus Versehen weg.“ `tofu plan -destroy` weigert sich danach | `lifecycle { prevent_destroy = true }` |
+| Kojen für alle auf der Liste, je 2 Energie | `for_each`, `toset`, `each.key`, Werte aus einer Data Source (oder `count`) |
+| Die Fähre dockt an, alle ziehen ein. Oskar fliegt mit der Fähre zurück, die Liste wird kürzer. Mit `count` rücken die Kojen auf, tofu will belegte Kojen ersetzen, die Station lehnt ab, das `apply` scheitert halb. MIRA erklärt das Aufrücken | `for_each`, oder von `count` nach `for_each` mit `moved`-Blöcken. Der Schritt endet erst mit einem `apply`, das durchgeht |
+| Die Fähre bringt Mk2-Schilde (halber Schaden, `strength × 3/4` Energie, zwei Minuten Anlauf; der Provider wartet darauf). Ein Staubstrom trifft jedes Modul mit Bewohnern, an dem kein Schild hält. Tausch am Habitat | `model` erzwingt Neubau, `lifecycle { create_before_destroy = true }`, beim Tausch laufen beide: `locals`, `provider::station::power_for`, mehr Panels, `depends_on` |
+
+Ohne `create_before_destroy` steht das Habitat beim Tausch mindestens zwei Minuten ohne Schild da, und der Staub trifft es viermal, immer gleich (kein Zufall). Die Fähre bleibt am Ende am Dock. Wenn sie ablegt, fragt der `data`-Block ein Bordsystem, das nicht mehr antwortet: Aufhänger für Kapitel 4.
+
+Erfolge: **Einer bleibt an Bord** (Liste kürzer, keine belegte Koje angefasst) und **Lückenlos** (Tausch ohne Staubtreffer).
 
 ### Kapitel 4 · Das Wrackfeld
 
@@ -288,6 +292,7 @@ Die elf bestehenden bleiben. Neu, je eine Gruppe im Feldhandbuch und ein paar be
 
 | Erfolg | Bedingung |
 | --- | --- |
+| **Grundausbildung** | Alle Seiten „Grundlagen“ |
 | **Stellschrauben** | Alle Seiten „Eingaben und Ausdrücke“ |
 | **Ohne Lücke** | Alle Seiten „Lebenszyklus“ |
 | **Architektin** | Alle Seiten „Baupläne und Umbau“ |
@@ -295,6 +300,7 @@ Die elf bestehenden bleiben. Neu, je eine Gruppe im Feldhandbuch und ein paar be
 | **Schichtbetrieb** | Alle Seiten „Zusammenarbeit“ |
 | **Ersatzteillager** | Alle Seiten „Provider und Versionen“ |
 | **Verschwiegen** | Alle Seiten „Geheimnisse“ |
+| **Tüftlerin** | Alle Seiten „Werkstatt“ |
 | **Funkerin** | Fünf Funkaufträge erledigt |
 | **Das ganze Handbuch** | Jede Seite, die ein Häkchen haben kann |
 
@@ -302,10 +308,10 @@ Die elf bestehenden bleiben. Neu, je eine Gruppe im Feldhandbuch und ein paar be
 
 | Erfolg | Bedingung | Versteckt |
 | --- | --- | --- |
-| **Einer bleibt an Bord** | Kojen mit `for_each`: Die Ladeliste wurde kürzer, keine Koje wurde abgerissen | |
+| **Einer bleibt an Bord** (gibt es) | Die Passagierliste wurde kürzer, und tofu wollte keine belegte Koje abreißen | |
 | **Umzug ohne Abriss** | Ein `moved` mit `plan` ohne `destroy` | |
 | **Die Reihenfolge stimmt** | `depends_on` hat einen Budgetfehler verhindert | |
-| **Lückenlos** | Schild per `create_before_destroy` getauscht, während ein Schauer lief | |
+| **Lückenlos** (gibt es) | Habitat-Schild im Staubstrom getauscht, ohne einen Staubtreffer | |
 | **Nicht diese Tür** | `prevent_destroy` hat ein `apply` gestoppt | |
 | **Erst lesen, dann schreiben** | `plan -refresh-only` vor dem nächsten `apply` | |
 | **Schrottsammlerin** | Fünf Wrackteile mit einem `import`-Block | |
@@ -331,9 +337,9 @@ Die elf bestehenden bleiben. Neu, je eine Gruppe im Feldhandbuch und ein paar be
 
 Kleine, einzeln spielbare Schritte, jeweils mit Tests wie bisher (Go-Tests, `provider/test-e2e.sh`, `shell/test_story.py`, Durchlauf in Godot):
 
-1. **Codeleser und Feldhandbuch:** Shell meldet die Konfiguration, Welt-API leitet Code-Fakten ab, Handbuch im Logbuch mit den Seiten für Kapitel 1 und 2. Danach sind die bestehenden Kapitel schon abgehakt, und man sieht, was alles fehlt.
-2. **Kapitel 2 ergänzen:** `output` und `depends_on`.
-3. **Kapitel 3 · Die Fähre:** Schleuse, Ladeliste als Data Source, die Fähre als zweiter Endpunkt der Welt-API, Provider-Funktion, Schildtyp `mk2`.
+1. **Codeleser und Feldhandbuch** (erledigt): Shell meldet die Konfiguration, Welt-API leitet Code-Fakten ab, Handbuch im Logbuch mit den Seiten für Kapitel 1 und 2. Danach sind die bestehenden Kapitel schon abgehakt, und man sieht, was alles fehlt.
+2. **Kapitel 2 ergänzen** (erledigt): `output` und `depends_on`.
+3. **Kapitel 3 · Die Fähre** (erledigt): Schleuse, Kojen, Passagierliste als Data Source, die Fähre als zweiter Endpunkt der Welt-API, Provider-Funktion, Schildtyp `mk2`, Staubstrom. In Godot sind Schleuse, Kojen und Fähre noch unsichtbar (nur das Dock-Modul und der anlaufende Schild sind zu sehen).
 4. **Kapitel 4 · Das Wrackfeld:** Sensor, Trümmer und Vorhersage als Data Sources. Ab hier die ersten Funkaufträge.
 5. **Kapitel 5 · Die Nachtschicht:** Stationsarchiv (`http`-Backend) und Simulator in der Welt-API, Provider 0.2 im Mirror, Juno als Skript. Der größte technische Brocken.
 6. **Kapitel 6 bis 8.**
