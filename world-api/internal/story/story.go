@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"sync"
 
 	"github.com/NickSchmahl/drift/world-api/internal/coderead"
@@ -66,6 +67,9 @@ type progress struct {
 	LastFailed bool `json:"last_failed,omitempty"`
 	// Morning is the data of the last morning report.
 	Morning map[string]any `json:"morning,omitempty"`
+	// BadType is a resource or data type with a hyphen from the last tofu command, e.g.
+	// station-shield: tofu then looks for a provider of that name. Hints point it out first.
+	BadType string `json:"bad_type,omitempty"`
 	// Mark is a number a chapter remembers at its start, e.g. how many commits the logbook had.
 	Mark     int  `json:"mark,omitempty"`
 	Complete bool `json:"complete"`
@@ -216,6 +220,10 @@ func (e *Engine) Command(c Command) {
 	e.enqueue(func() {
 		if runsTofu(c.Line) {
 			e.p.LastFailed = c.Exit != 0
+			e.p.BadType = ""
+			if c.Exit != 0 {
+				e.p.BadType = hyphenType(c.Config)
+			}
 			if c.Exit == 0 {
 				e.p.LastToolError = ""
 			}
@@ -248,7 +256,15 @@ func (e *Engine) Hint() Message {
 		s := e.current()
 		c := e.context()
 		text := ""
+		if t := e.p.BadType; t != "" {
+			// tofu nimmt alles vor dem ersten Unterstrich als Namen des Providers.
+			text = fmt.Sprintf("`%s` gibt es nicht. Ressourcentypen schreiben sich mit Unterstrich: `%s`. Mit Bindestrich sucht tofu einen Provider namens „%s“ und findet keinen.",
+				t, strings.ReplaceAll(t, "-", "_"), strings.SplitN(t, "_", 2)[0])
+		}
 		for _, sit := range s.situational {
+			if text != "" {
+				break
+			}
 			if sit.when(c) {
 				text = sit.text
 				break

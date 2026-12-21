@@ -2,6 +2,7 @@ package story
 
 import (
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -42,6 +43,23 @@ var clientSignals = map[string]bool{factDeviceOpened: true, factLogbookOpened: t
 
 // segmentSplit separates the parts of a command line: a && b, a; b, a | b.
 var segmentSplit = regexp.MustCompile(`&&|\|\||;|\|`)
+
+var hyphenTypeRe = regexp.MustCompile(`(?m)^\s*(?:resource|data)\s+"([A-Za-z0-9]+-[A-Za-z0-9_-]*)"`)
+
+// hyphenType finds a resource or data type with a hyphen in the config, e.g. "station-shield".
+func hyphenType(config map[string]string) string {
+	names := make([]string, 0, len(config))
+	for name := range config {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if m := hyphenTypeRe.FindStringSubmatch(config[name]); m != nil {
+			return m[1]
+		}
+	}
+	return ""
+}
 
 // runsTofu reports whether a part of the command line calls tofu, e.g. `cd x && tofu apply`.
 func runsTofu(line string) bool {

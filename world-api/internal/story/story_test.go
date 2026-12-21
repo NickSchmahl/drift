@@ -229,3 +229,16 @@ func joined(s State) string {
 	}
 	return b.String()
 }
+
+func TestHintForHyphenType(t *testing.T) {
+	_, e, _ := setup(t)
+	cfg := map[string]string{"main.tf": "resource \"station-shield\" \"shield-1\" {\n  energy = \"100\"\n}\n"}
+	e.Command(Command{Line: "tofu init", Exit: 1, Config: cfg})
+	if h := e.Hint(); !strings.Contains(h.Text, "`station_shield`") || !strings.Contains(h.Text, "„station-shield“") {
+		t.Errorf("Hinweis auf den Bindestrich erwartet: %s", h.Text)
+	}
+	e.Command(Command{Line: "tofu init", Exit: 0, Config: cfg})
+	if h := e.Hint(); strings.Contains(h.Text, "Bindestrich") {
+		t.Errorf("Nach einem erfolgreichen Befehl kein Bindestrich-Hinweis mehr: %s", h.Text)
+	}
+}
