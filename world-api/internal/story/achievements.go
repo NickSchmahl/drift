@@ -19,11 +19,16 @@ type Achievement struct {
 	Unlocked bool   `json:"unlocked"`
 	// Anti marks achievements nobody should be proud of.
 	Anti bool `json:"anti,omitempty"`
+	// Hidden achievements have no title or text yet; the client only counts them.
+	Hidden bool `json:"hidden,omitempty"`
 }
 
 type achievementDef struct {
 	id, title, text string
 	hidden, anti    bool
+	// chapter is the index of the chapter the achievement belongs to. It stays hidden until
+	// the story gets there, so the list doesn't give away later chapters.
+	chapter int
 }
 
 // Counter names in progress.Counts.
@@ -56,8 +61,8 @@ var achievementDefs = []achievementDef{
 	{id: "expected_red", title: "Rot war gewollt", text: "Ein Test mit `expect_failures`, der besteht."},
 	{id: "rtfm", title: "RTFM", text: "Nachgelesen, was der Provider kann: `tofu providers schema` oder `tofu metadata functions`."},
 	{id: "read_first", title: "Erst lesen, dann schreiben", text: "`-refresh-only` vor dem nächsten `apply`."},
-	{id: "one_aboard", title: "Einer bleibt an Bord", text: "Die Passagierliste wurde kürzer, und tofu wollte keine belegte Koje abreißen."},
-	{id: "gapless", title: "Lückenlos", text: "Den Habitat-Schild getauscht, ohne dass der Staub das Habitat traf: erst der neue, dann weg mit dem alten."},
+	{id: "one_aboard", title: "Einer bleibt an Bord", text: "Die Passagierliste wurde kürzer, und tofu wollte keine belegte Koje abreißen.", chapter: 2},
+	{id: "gapless", title: "Lückenlos", text: "Den Habitat-Schild getauscht, ohne dass der Staub das Habitat traf: erst der neue, dann weg mit dem alten.", chapter: 2},
 	{id: "moved_no_demolition", title: "Umzug ohne Abriss", text: "Mit einem `moved`-Block angewendet, ohne dass etwas abgerissen wurde."},
 	{id: "let_go", title: "Loslassen", text: "Etwas mit `removed` abgegeben, ohne es zu zerstören."},
 	{id: "scrap_collector", title: "Schrottsammlerin", text: fmt.Sprintf("%d Teile mit `import`-Blöcken in einem `apply` übernommen.", scrapCollectorMin)},
@@ -94,8 +99,8 @@ func (e *Engine) achievements() []Achievement {
 	out := make([]Achievement, 0, len(achievementDefs))
 	for _, d := range achievementDefs {
 		a := Achievement{ID: d.id, Title: d.title, Text: d.text, Unlocked: e.p.Achieved[d.id], Anti: d.anti}
-		if d.hidden && !a.Unlocked {
-			a.Title, a.Text = "???", "Noch nicht entdeckt."
+		if !a.Unlocked && (d.hidden || d.chapter > e.p.Chapter) {
+			a.Title, a.Text, a.Hidden = "???", "Noch nicht entdeckt.", true
 		}
 		out = append(out, a)
 	}

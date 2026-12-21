@@ -10,6 +10,10 @@ signal quit_requested
 
 ## Sekunden zwischen zwei Bildern des Logos (Positionslichter)
 const LOGO_BLINK := 0.8
+## Platz über und unter einer Infoseite (Rand, Zurück-Knopf, Status).
+const INFO_MARGIN := 160.0
+## Pixel pro Druck auf Hoch oder Runter auf einer Infoseite.
+const INFO_SCROLL := 66.0
 
 var confirm: ConfirmDialog
 var _started := false
@@ -132,6 +136,7 @@ func _show_main() -> void:
 
 func _show_info(text: String) -> void:
 	info_text.text = text
+	_fit_info.call_deferred()
 	main_page.visible = false
 	info_page.visible = true
 	# Auf den Infoseiten ist der Platz für den Inhalt da.
@@ -139,6 +144,27 @@ func _show_info(text: String) -> void:
 	title_label.visible = false
 	subtitle.visible = false
 	back_button.grab_focus()
+
+
+## Lange Seiten wie die Erfolge scrollen, statt über den Bildschirm hinauszuwachsen.
+func _fit_info() -> void:
+	var room := get_viewport_rect().size.y - INFO_MARGIN
+	info_text.custom_minimum_size.y = minf(info_text.get_content_height(), room)
+	info_text.scroll_to_line(0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not info_page.visible:
+		return
+	var step := 0
+	if event.is_action_pressed("ui_down"):
+		step = 1
+	elif event.is_action_pressed("ui_up"):
+		step = -1
+	if step != 0:
+		var bar := info_text.get_v_scroll_bar()
+		bar.value += step * INFO_SCROLL
+		get_viewport().set_input_as_handled()
 
 
 ## Die Erfolge aus dem Story-Stand der Welt-API.
@@ -151,18 +177,41 @@ func set_achievements(list: Array) -> void:
 func _achievements_text() -> String:
 	if _achievements.is_empty():
 		return "Noch keine Verbindung zur Welt-API."
-	var out := "[table=2]"
+	var done: Array = []
+	var open: Array = []
+	var hidden := 0
 	for a: Dictionary in _achievements:
-		var unlocked: bool = a.get("unlocked", false)
-		var mark := "[color=#5cdc78]✓[/color]" if unlocked else "[color=#5a6488]·[/color]"
-		var title_color := "#5a6488"
+		if a.get("unlocked", false):
+			done.append(a)
+		elif a.get("hidden", false) or a.get("title", "") == "???":
+			hidden += 1
+		else:
+			open.append(a)
+	var out := ""
+	if not done.is_empty():
+		out += _achievement_section("Geschafft  %d" % done.size(), done, true)
+	if not open.is_empty():
+		out += _achievement_section("Offen  %d" % open.size(), open, false)
+	if hidden > 0:
+		out += (
+			"[color=#5a6488]Dazu %d versteckte. Sie zeigen sich, wenn du sie erreichst.[/color]"
+			% hidden
+		)
+	return out
+
+
+func _achievement_section(heading: String, list: Array, unlocked: bool) -> String:
+	var out := "[color=#5fe3ff]%s[/color]\n" % heading.to_upper()
+	for a: Dictionary in list:
+		var title_color := "#c8d2e6"
 		if unlocked:
 			title_color = "#e04848" if a.get("anti", false) else "#ffd36e"
+		var mark := "[color=#5cdc78]✓[/color] " if unlocked else "[color=#5a6488]·[/color] "
 		out += (
-			"[cell]%s  [/cell][cell][color=%s]%s[/color]  [color=#8fa0bd]%s[/color][/cell]"
+			"%s[color=%s]%s[/color]\n[indent][color=#8fa0bd]%s[/color][/indent]\n"
 			% [mark, title_color, a.get("title", ""), StoryText.bbcode(str(a.get("text", "")))]
 		)
-	return out + "[/table]"
+	return out + "\n"
 
 
 static func _controls_text() -> String:

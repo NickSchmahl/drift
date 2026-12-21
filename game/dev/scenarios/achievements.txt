@@ -1,0 +1,15 @@
+# Erfolgsübersicht im Menü: geschafft, offen, versteckte nur gezählt.
+wait 3
+press Down
+press Down
+press Down
+press Enter
+wait 1
+shot 01-erfolge
+press Down
+press Down
+press Down
+press Down
+press Down
+wait 1
+shot 02-gescrollt
