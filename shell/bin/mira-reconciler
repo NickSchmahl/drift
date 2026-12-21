@@ -99,19 +99,23 @@ new_game() {
   station-seed "$station" >>"$log" 2>&1
 }
 
-last_game=$(cat "$state/game" 2>/dev/null || true)
+# Die Spielnummer steht im git-Ordner der Station: Sie liegt damit im selben Volume wie die
+# Dateien und überlebt einen Neubau des Containers. ~/.mira ist danach leer.
+game_file=$station/.git/drift-game
+last_game=$(cat "$game_file" 2>/dev/null || cat "$state/game" 2>/dev/null || true)
 last_applied="" last_repo="" last_result=0 last_run=0
 while true; do
   repo=$(repo_json)
   reply=$(curl -fsS -m 3 -H 'Content-Type: application/json' --data-binary "$repo" \
     "$api/v1/reconcile/heartbeat" 2>/dev/null) || { sleep 2; continue; }
   game=$(jq -r .game <<<"$reply")
-  if [ -z "$last_game" ]; then
-    echo "$game" >"$state/game" # erster Kontakt: den vorhandenen Stand übernehmen
-    last_game=$game
+  if [ -z "$last_game" ] && [ -d "$station/.git" ]; then
+    last_game=$game # erster Kontakt: den vorhandenen Stand übernehmen
+    echo "$game" >"$game_file"
   elif [ "$game" != "$last_game" ]; then
+    # Neues Spiel, oder ein Ordner ohne Logbuch (leer, oder aus einer Version vor der Übergabenotiz).
     new_game
-    echo "$game" >"$state/game"
+    echo "$game" >"$game_file"
     last_game=$game last_applied="" last_repo="" last_result=0 last_run=0
     continue
   fi
