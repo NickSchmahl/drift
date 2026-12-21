@@ -2,11 +2,30 @@
 
 Stand: 21.12.2026. Vorschlag, noch nicht festgelegt. Lebendes Dokument.
 
+Zweite Fassung: Die erste hatte ein Kapitel je Funktionsgruppe. Das las sich wie ein Lehrbuch. Jetzt erzählt jedes Kapitel eine Geschichte, und die Funktionen kommen gemischt darin vor, so wie man sie in der Wirklichkeit braucht.
+
 ## Ziel
 
 Nicks Wunsch: Im Spiel soll man **jede Art von Block und jedes wichtige Werkzeug von OpenTofu** mindestens einmal sinnvoll benutzen. Für jedes gibt es einen Anlass auf der Station, bei dem es wirklich hilft, und einen Erfolg dafür. Dazu gehören auch Dinge, die man im Alltag selten sieht oder gar nicht kennt.
 
 Der Grundsatz bleibt: Das Spiel lügt nie über die Werkzeuge. Jede Lektion läuft mit echtem `tofu` gegen den echten Provider `drift/station` und die echte Welt-API. Was ein Block tut, zeigt das Werkzeug, nicht das Spiel.
+
+## Echt, nicht nachgebaut
+
+Nichts in diesem Plan baut OpenTofu nach. Die Trennung ist dieselbe wie bei einer echten Cloud:
+
+| Teil | Wer liefert es | Wie echt |
+| --- | --- | --- |
+| `tofu` selbst, jede Blockart, jeder Befehl, jede Fehlermeldung | OpenTofu 1.13, unverändert im Container | Kein Wrapper, kein Alias, keine abgefangene Ausgabe. `prevent_destroy` stoppt ein `apply`, weil tofu es stoppt, nicht das Spiel |
+| Provider `drift/station` | wir, wie jeder Anbieter seinen Provider schreibt | Echtes Plugin-Protokoll (Terraform Plugin Framework), echter State, echtes `import`. Die Ressourcen sind ausgedacht, aber sie verhalten sich wie die von AWS oder Hetzner |
+| Welt-API | wir, als „Cloud“ hinter dem Provider | Wie die API eines Anbieters. Das Stationsarchiv ist ein HTTP-Server für tofus eingebautes `http`-Backend, wie ihn Firmen selbst betreiben |
+| Bauplan-Archiv | ein echtes Git-Repo | Module kommen über tofus Git-Quelle mit `?ref=` |
+| Tests | `tofu test` mit `mock_provider` | Die Testlogik ist tofus eigene |
+| Codeleser (siehe unten) | wir | **Beobachtet nur**, für Handbuch und Erfolge. Er entscheidet nie, ob Code gültig ist oder was er bewirkt. Das sagt tofu, und gezählt wird erst, wenn tofu erfolgreich war |
+
+Wo das Spiel Wirkung beurteilt, liest es sie an tofus eigenen Ausgaben (`tofu show -json`; MIRAs Abgleich kann `plan -json` nutzen, dort stehen `previous_address` bei `moved` und `importing` bei Importen) oder an den Aufrufen, die beim Provider ankommen (ein `moved` ohne Löschen und Neubau, die Welt-ID bleibt).
+
+Die eine Grauzone: Um zu sehen, *welche* Blöcke im Code stehen, zerlegt der Codeleser die Dateien selbst, mit HashiCorps `hcl`-Bibliothek, die auch tofu benutzt. Er liest dabei nur Struktur (gibt es einen `moved`-Block?), keine Bedeutung.
 
 ## Was es in OpenTofu 1.13 gibt
 
@@ -94,8 +113,9 @@ Viele Lektionen brauchen etwas im Provider, das es noch nicht gibt. Alles im Ter
 
 | Neu im Provider | Art | Lehrt |
 | --- | --- | --- |
-| `station_sensor_array`, `station_airlock`, `station_power_bus`, `station_antenna`, `station_drone_bay` | Ressourcen (schon im Konzept) | mehr Abhängigkeiten, `for_each`, `lifecycle` |
+| `station_berth` (Koje, `occupant` erzwingt Neubau), `station_sensor_array`, `station_airlock`, `station_power_bus`, `station_antenna`, `station_drone_bay` | Ressourcen (schon im Konzept) | mehr Abhängigkeiten, `for_each`, `lifecycle` |
 | Schild mit verschachtelten `segment`-Blöcken (Richtung, Stärke) | Block in einer Ressource | `dynamic` |
+| Schildtyp `model` (`mk1`, `mk2`), Wechsel erzwingt Neubau | Attribut | `create_before_destroy` |
 | `data "station_module"`, `data "station_modules"` | Data Sources | Bestehendes lesen statt abtippen |
 | `data "station_forecast"` (Meteoritenvorhersage der Sensoren) | Data Source | Code reagiert auf die Welt, `check` mit `data` |
 | `data "station_debris"` (Wrackteile im Umkreis) | Data Source | `import` mit `for_each`, `-generate-config-out` |
@@ -104,6 +124,7 @@ Viele Lektionen brauchen etwas im Provider, das es noch nicht gibt. Alles im Ter
 | `provider::station::power_for(strength)`, `provider::station::opposite(port)` | Provider-Funktionen | Funktionen aus dem Provider |
 | Version `0.2.0` mit Breaking Change (z. B. `capacity` heißt jetzt `output_kw`) | neue Provider-Version im Mirror | Version-Constraints, Lockfile, `init -upgrade` |
 | zweiter Endpunkt: die Versorgungsfähre mit eigener Welt-API-Adresse | Provider-Konfiguration | `alias`, `provider = station.ferry`, `for_each` über Provider |
+| `data "station_manifest"` (Ladeliste und Passagiere der Fähre) | Data Source | Daten von außen als Eingabe für `for_each` |
 
 ### Was die Welt-API dafür lernen muss
 
@@ -112,168 +133,152 @@ Viele Lektionen brauchen etwas im Provider, das es noch nicht gibt. Alles im Ter
 - **Bauplan-Archiv:** ein Git-Repo im Shell-Container (`/srv/bauplaene.git`) mit getaggten Modulen. Quelle dann `git::file:///srv/bauplaene.git//habitat?ref=v1.0`. Eine echte Modul-Registry braucht HTTPS mit Hostnamen und eigener CA; das ist möglich, aber erst später.
 - **Codeleser** (siehe oben) und **Feldhandbuch** als neue Tabellen neben den Erfolgen.
 
-## Jede Funktion bekommt einen Anlass
 
-Die Kapitelnummern beziehen sich auf den Vorschlag im nächsten Abschnitt. „Seite“ heißt Eintrag im Feldhandbuch, fett gedruckte Namen sind Erfolge.
+## Geschichten statt Lehrbuch
 
-### Grundlagen (Kapitel 1–2, gibt es schon)
+### Grundsätze
 
-| Funktion | Anlass auf der Station | Kapitel |
+- **Die Lage kommt zuerst, die Funktion danach.** Kein Kapitel heißt nach einer Funktion, keine Aufgabe sagt „schreib einen `moved`-Block“. Die Aufgabe sagt, was auf der Station passieren soll („Zieh das Habitat in den Bauplan um. Es schlafen Leute darin.“). Welche Funktion hilft, findet man selbst, über MIRAs gestufte Hinweise (Frage, Werkzeug, Erklärung) oder über die Doku.
+- **Gemischt wie im echten Betrieb.** Jedes Kapitel bringt fünf bis acht neue Dinge aus verschiedenen Ecken: ein Block, ein Befehl, eine `lifecycle`-Option, eine Funktion. Das Feldhandbuch sortiert sie hinterher nach Themen, die Geschichte nicht.
+- **Alles kommt wieder.** Was in einem Kapitel neu ist, braucht man später unter Druck noch einmal, oft in neuer Form: `for_each` zuerst an Kojen, dann an `import`-Blöcken, dann an Modulen.
+- **Mehrere Wege zählen.** Die Story prüft das Ergebnis in der Welt, nicht den Weg. Ein Habitat lässt sich mit `moved` oder mit `tofu state mv` umziehen, beides löst die Aufgabe. Das Feldhandbuch und die Erfolge zeigen dann, dass es noch einen anderen Weg gab, und MIRA sagt, warum sie den einen lieber mag.
+- **Fehler sind Teil der Geschichte.** Viele Lektionen entstehen erst, wenn der naheliegende Weg schiefgeht, und tofu sagt es selbst: `count` nummeriert Kojen um und will welche abreißen, in denen schon jemand schläft, ein `apply` ohne `create_before_destroy` lässt eine Lücke im Schild.
+- **Figuren tragen die Gründe.** Die Basis schickt Aufträge, die Fähre bringt Menschen, Juno arbeitet nachts am selben Code, eine Inspektorin prüft am Ende. Dafür braucht man Remote State, Locks und Tests, nicht weil das Handbuch sie verlangt.
+
+### Kapitel 1 und 2 (gibt es)
+
+Bleiben, wie sie sind. In Kapitel 2 kommen zwei kleine Aufgaben dazu, beide aus einer Lage heraus:
+
+- MIRA fragt nach der freien Energie fürs Labor. Statt im Logbuch zu rechnen, gibt der Code sie aus: `output`.
+- Nach dem schweren Schauer scheitert der Wiederaufbau am Energiebudget, weil tofu den Schild vor dem Panel baut (schon beobachtet, `plan.md` M3). Die Abhängigkeit hinschreiben: `depends_on`.
+
+### Kapitel 3 · Die Fähre
+
+Die Basis schickt die Versorgungsfähre mit Ersatzteilen und vier neuen Leuten, darunter die Technikerin Juno. Die Drift-7 hat kein Dock mit Schleuse, zu wenig Kojen und zu wenig Energie, und in zwei Tagen ist die Fähre da.
+
+| Was passiert | Was man dabei benutzt |
+| --- | --- |
+| Funkkontakt: Die Fähre hat ein eigenes Bordsystem. Ihre Ladeliste lesen, ohne etwas an der Fähre zu bauen | zweiter `provider` mit `alias`, `data "station_manifest"` mit `provider = station.ferry` |
+| Dock und Schleuse anbauen. MIRA: „Die Schleuse darf nie aus Versehen weg.“ Später will ein Umbau sie ersetzen, und tofu weigert sich | `prevent_destroy` |
+| Kojen für die Neuen, Namen aus der Ladeliste. Wer `count` nimmt, erlebt am nächsten Tag: Einer bleibt an Bord, die Liste wird kürzer, alle Kojen dahinter rutschen eine Nummer auf, und tofu will Kojen abreißen, in denen schon jemand schläft | `for_each`, `toset`, Werte aus einer Data Source |
+| Reicht die Energie? Erst rechnen, dann bauen | `locals`, `sum`, Provider-Funktion `provider::station::power_for` |
+| Die Fähre bringt einen stärkeren Schildtyp. Tausch am Dock, während der angekündigte Schauer kommt | `create_before_destroy` (ohne: eine Lücke, ein Treffer, deterministisch) |
+| Ernstfall: Andocken im Schauer | alles davon gleichzeitig |
+
+### Kapitel 4 · Das Wrackfeld
+
+Die Sensoren melden ein treibendes Trümmerfeld: die Reste des Lagers der alten Crew. Brauchbare Teile, aber nur einen Tag lang in Reichweite, und manche Brocken kommen der Station gefährlich nahe.
+
+| Was passiert | Was man dabei benutzt |
+| --- | --- |
+| Ohne Sensor sieht man nichts. Sensor bauen, dann die Trümmer auflisten | neue Ressource `station_sensor_array`, `data "station_debris"` |
+| MIRA will bei jedem Plan gewarnt werden, wenn ein Brocken auf Kollisionskurs ist | `check` mit eigenem `data "station_forecast"` und `assert` |
+| Nur Teile mit genug Zustand bergen. Die Schwelle soll Juno später ändern können, ohne den Code zu lesen | `variable` mit `type` und `validation`, `.tfvars` |
+| Fünf Teile auf einmal übernehmen, nicht fünfmal tippen. tofu schreibt die Blöcke selbst. Manche Trümmer haben unvollständige Daten | `import`-Block mit `for_each`, `for`-Ausdruck mit `if`, `plan -generate-config-out` (bei tofu noch experimentell), `try` |
+| Ein geborgenes Teil gehört einer anderen Station. Zurückgeben, nicht verschrotten | `removed` mit `lifecycle { destroy = false }` |
+| Ein Brocken trifft. Was ist jetzt anders? Erst ansehen, dann entscheiden. Ein Panel hat einen Haarriss | `plan -refresh-only`, `apply -replace` |
+| Ernstfall: Das Feld zieht durch. Keine Zeit für den halben Umbau, nur die Schilde | `-target` (und MIRAs Warnung, warum das die Ausnahme bleibt) |
+
+### Kapitel 5 · Die Nachtschicht
+
+Juno, seit der Fähre an Bord, übernimmt die Nachtschicht. Ab jetzt arbeiten zwei Menschen am selben Code, und alles, was allein egal war, wird wichtig. Juno ist eine Figur im Spiel; ihre Befehle sind echte `tofu`- und `git`-Aufrufe, die ein Skript ausführt.
+
+| Was passiert | Was man dabei benutzt |
+| --- | --- |
+| Juno sieht deinen State nicht, er liegt auf deinem Gerät. Umzug ins Stationsarchiv | `backend "http"`, `init -migrate-state`, `state pull` |
+| Morgens: Junos `apply` ist abgebrochen, sie schläft, der Lock hängt. Erst nachsehen, wer ihn hält, dann lösen | Locking, `force-unlock` |
+| Juno hat ihren Zweig mit Provider 0.2 committet, ohne Lockfile. Merge-Konflikt in `main.tf`, und `capacity` heißt jetzt anders | `git merge`, `required_providers` mit `version`, `.terraform.lock.hcl`, `init -upgrade`, Changelog lesen |
+| Das Upgrade erst gefahrlos ausprobieren | Workspace `sim` (der Simulator), `terraform.workspace` |
+| Juno dreht nachts die Schilde von Hand hoch. Das ist in Ordnung, MIRA soll es nicht jeden Morgen zurückdrehen | `ignore_changes` |
+| Junos Antennenprojekt hat einen eigenen State. Der eigene Code braucht die Frequenz daraus | `data "terraform_remote_state"`, `output` |
+| Ernstfall: Beide wenden gleichzeitig an, während ein Schauer kommt | der Lock schützt, `-lock-timeout` |
+
+### Kapitel 6 · Familien
+
+Die Basis kündigt drei Familien an. Drei Habitate, alle gleich, Gewächshaus nur, wo Kinder sind, und die Basis nimmt nichts ab, was nicht getestet ist.
+
+| Was passiert | Was man dabei benutzt |
+| --- | --- |
+| Dreimal denselben Code kopieren? MIRA zeigt, wie Juno es auf ihrer alten Station gemacht hat | lokales `module` mit Variablen und Outputs |
+| Das erste Habitat in den Bauplan umziehen. Es schlafen Leute darin | `moved` (oder `state mv`, beides zählt, siehe Grundsätze) |
+| Drei Habitate aus einer Liste von Familien | `for_each` an `module` |
+| Gewächshaus nur bei Kindern | `enabled` (neu in 1.11), oder erst `count = x ? 1 : 0` und dann der Umzug, den tofu selbst übernimmt |
+| Schild mit Segmenten je Richtung, aus einer Liste | `dynamic` |
+| Kein Schild an einem Modul ohne Panel, und nach dem Bau muss er laufen | `precondition`, `postcondition` |
+| Die Abnahme der Basis: Test, bevor gebaut wird, ohne die echte Station | `tofu test` mit `run`, `assert`, `mock_provider`, `expect_failures` |
+| Die Basis schickt ihren offiziellen Bauplan, Version 1.0. Eine Woche später kommt 1.1 mit einer umbenannten Variable | Modul aus Git mit `?ref=`, `tofu get`, `deprecated`, `language { compatible_with }` |
+| Ernstfall: Die erste Nacht mit Kindern an Bord | alles muss halten |
+
+Das ist das größte Kapitel. Falls es zu lang wird, wandert der offizielle Bauplan in einen Funkauftrag.
+
+### Kapitel 7 · Das fremde Signal
+
+`comms` empfängt etwas, das kein Schiff der Basis ist. Kurz darauf versucht jemand, mit dem echten Schleusencode anzudocken. Der Code stand seit Kapitel 3 im Klartext im Repo.
+
+| Was passiert | Was man dabei benutzt |
+| --- | --- |
+| Den Code aus der Datei löschen hilft nicht: Er steht in der Git-Geschichte. Neuen Code setzen, alten ungültig machen | rotieren, `sensitive` an `variable` und `output`, `.tfvars` in `.gitignore` |
+| Der neue Code steht trotzdem im State | `encryption` mit `pbkdf2` und `aes_gcm`; MIRAs Abgleich bekommt die Passphrase |
+| Besser gar nicht speichern | Write-only-Attribut `access_code_wo`, `variable` mit `ephemeral = true` |
+| Jedes ankommende Schiff bekommt einen eigenen Code, der zehn Minuten gilt | `ephemeral "station_dock_code"` |
+| Junos Zettel mit der Passphrase lag in der Kantine | Schlüsselwechsel mit `fallback` |
+| Ernstfall: Das fremde Schiff versucht es nachts noch einmal | das Logbuch zeigt die Abweisung |
+
+### Kapitel 8 · Die Inspektion
+
+Abschluss der beiden Tofu-Decks aus dem Konzept. Eine Inspektorin der Basis kommt mit der Fähre: Hält die Station, wird man befördert (Anschluss an die Laufbahn in `plan.md`). Fast nichts ist neu, fast alles kommt wieder, aber unter ihren Augen.
+
+| Was sie verlangt | Was man dabei benutzt |
+| --- | --- |
+| Sauberer, gültiger Code | `tofu fmt -check`, `tofu validate`, auf Wunsch `-lint` (Experiment) |
+| Alles, was es gibt, steht im Code | `state list` gegen die Welt, letzte Provisorien `import`ieren |
+| Regeln, die immer gelten | `check`-Blöcke für die ganze Station |
+| Versionen festgezurrt | `required_version`, Lockfile im Repo |
+| Ein Bild für ihren Bericht | `tofu graph` |
+| Ein Bericht, den die Antenne zur Basis funkt | `templatefile`, Outputs |
+| Eine Nacht ohne Eingriff, sie schaut zu | Erfolg **Schlafwandlerin** unter Aufsicht |
+
+### Zwischen den Kapiteln: Funkaufträge
+
+Im freien Spiel kommen über die Antenne kleine Aufträge von der Basis, von Händlern oder anderen Stationen. Jeder ist in sich abgeschlossen, freiwillig und bringt etwas, das man im Alltag selten braucht oder nicht kennt. Sie ersetzen die „Forschungsaufträge“ der ersten Fassung, sitzen aber in der Welt statt an einer Tafel.
+
+| Auftrag | Was man dabei benutzt |
+| --- | --- |
+| Das alte Logbuch: Eine State-Datei der alten Crew taucht auf, mit einem Provider namens `legacy/station` | `state replace-provider`, `state show` |
+| Die Antenne der alten Crew wurde per Skript „eingestellt“, nur beim Bau, nie wieder | `provisioner "local-exec"`, und warum man es lässt |
+| Ein Händler schickt eine Liste von Panels, maschinell erzeugt | `.tf.json` |
+| Zwei Fähren gleichzeitig | `provider` mit `for_each` |
+| Funkkanäle und Adressen für jedes Modul in jedem Sektor | `setproduct`, `cidrsubnet`, `templatestring` |
+| Die Basis will den Plan sehen, bevor er angewendet wird, und genau diesen | `plan -out`, `apply plan.tfplan`, `show -json` |
+| Ein Wartungsfenster löst einen Neubau aus | `terraform_data`, `replace_triggered_by` |
+| Eine Liste von Teilen, die im Schauer nicht angefasst werden | `-exclude`, `-exclude-file` |
+| Eine Testeinstellung, ohne die Hauptdatei anzufassen | Override-Datei `*_override.tf` |
+| Etwas, das nur OpenTofu kann | `.tofu`-Datei, frühe Auswertung in `module.source` |
+| Eine eigene Funktion `shield_for(sector)` | `symbols` (Experiment) |
+| Ersatzteile für die nächste Schicht vorhalten | `providers mirror` |
+| Ein Panel als „kaputt“ markieren, wie es früher ging | `taint` (veraltet), danach `-replace` |
+
+Dazu kehren im freien Spiel **Crew-Eingriffe** wieder (aus dem Konzept): Jemand ändert etwas von Hand. Dann braucht man je nach Fall `plan -refresh-only`, `ignore_changes` oder `import`.
+
+### Abdeckung
+
+Jede Seite des Feldhandbuchs kommt mindestens einmal vor. Die wichtigsten mehrfach:
+
+| Seite | zuerst | wieder |
 | --- | --- | --- |
-| `resource`, `plan`, `apply` | Der erste Schild | 1 ✅ |
-| `tofu import` (Befehl) | Panel und Habitat der alten Crew | 1, 2 ✅ |
-| Referenzen | Labor dockt am Habitat an | 2 ✅ |
-| `count` | Vier Panels am Labor | 2 ✅ |
-| `state list` | Was verwaltet tofu eigentlich? | 2 ✅ |
-| `output` | **Neu in Kapitel 2:** MIRA fragt nach der freien Energie, statt sie im Logbuch zu suchen: `output "spare_power"` | 2 |
-| `depends_on` | **Neu in Kapitel 2:** Nach einer Nacht scheitert der Schild am Budget, weil tofu ihn vor dem Panel baut (schon beobachtet, siehe `plan.md` M3) | 2 |
-| `fmt`, `validate` | Nebenaufgabe: Die Übergabenotiz der alten Crew enthält schief eingerückten Code | 1 |
-
-### Eingaben und Ausdrücke (Kapitel 3)
-
-| Funktion | Anlass auf der Station |
-| --- | --- |
-| `variable` mit `default` | Schildstärke je Sektor statt fest im Code |
-| `.tfvars`, `*.auto.tfvars`, `-var` | Nachtwerte und Tagwerte: `nacht.tfvars` mit stärkeren Schilden |
-| `type` mit `object` und `optional` | Ein Sektor ist `{ strength, panels, port }` |
-| `validation` | Wer `strength = 150` einträgt, bekommt eine eigene Fehlermeldung, bevor der Provider etwas sagt |
-| `locals` | Energiebudget einmal ausrechnen, an drei Stellen nutzen |
-| `for_each` mit Map | Drei Sektoren, je ein Schild. Danach einen Sektor entfernen: Bei `count` würden die anderen umnummeriert, bei `for_each` nicht |
-| `for`-Ausdruck, Splat | Output mit allen Schildstärken: `[for s in station_shield.sector : s.strength]`, `station_solar_array.lab[*].health` |
-| Bedingung `a ? b : c` | Nachts stärker als tagsüber |
-| Funktionen | `sum`, `max`, `ceil` fürs Budget, `lookup` und `merge` für Standardwerte, `format` für Namen |
-| `templatefile` | MIRAs Morgenbericht als Vorlage im Repo: Die Antenne funkt einen Text, den man selbst gestaltet |
-| `tofu console` | Ausdrücke ausprobieren, bevor sie in den Code kommen |
-| `data "station_forecast"` | Die Sensoren sagen einen schweren Schauer vorher, der Code stellt die Schilde danach ein |
-
-### Lebenszyklus (Kapitel 4)
-
-| Funktion | Anlass auf der Station |
-| --- | --- |
-| `create_before_destroy` | Neuer Schildtyp: Ohne die Option steht das Habitat eine Minute ungeschützt da, ein Meteorit kommt genau dann (deterministisch, angekündigt) |
-| `prevent_destroy` | Die Luftschleuse am Dock. MIRA baut eine Falle: Ein Umbau würde sie ersetzen, während jemand draußen ist |
-| `ignore_changes` | Die Crew dreht den Schild nachts von Hand hoch. Das ist erlaubt, MIRA soll es nicht jeden Morgen zurückdrehen |
-| `replace_triggered_by` | Wird ein Modul ersetzt, muss der Sensor daran neu kalibriert werden |
-| `precondition` | Kein Schild an einem Modul ohne Panel |
-| `postcondition` | Nach dem Bau muss der Schild `online` sein, sonst Fehler statt stiller Annahme |
-| `enabled` (neu) | Die Notbeleuchtung nur, wenn `var.emergency` gesetzt ist. Dazu der Umzug von `count = x ? 1 : 0` auf `enabled`, den tofu selbst übernimmt |
-| `-replace` | Ein Panel hat einen Haarriss (`health` 100, aber `status = damaged`), es soll gezielt neu |
-| `taint`, `untaint` | Seite im Handbuch: gibt es noch, `-replace` ist besser. Wer `taint` benutzt, bekommt einen Hinweis |
-| `-target`, `-exclude` | Während eines Schauers nur den Schild anwenden, nicht den halben Umbau |
-| `terraform_data` | Ein Wartungsfenster als Auslöser: `replace_triggered_by = [terraform_data.wartung]` |
-| `dynamic` | Schild mit Segmenten je Richtung, aus einer Liste erzeugt |
-| `provisioner "local-exec"` | Bewusst als Versuchung: Die alte Crew hat damit die Antenne „eingestellt“. Es läuft nur beim Bau, nie wieder. Lektion: lieber in den Provider |
-
-### Baupläne und Umbau (Kapitel 5)
-
-| Funktion | Anlass auf der Station |
-| --- | --- |
-| `module` mit lokaler Quelle | Bauplan `habitat`: Modul, Panels, Schild. Ein zweites Habitat für neue Crew |
-| Modul-Variablen und -Outputs | Der Bauplan gibt seine ID und freie Energie heraus |
-| `for_each` an `module` | Drei Wohnmodule aus einer Map |
-| `moved` | Das erste Habitat in den Bauplan umziehen. Ohne `moved` will tofu es abreißen, mit Crew darin |
-| `tofu state mv` | Derselbe Umzug von Hand, als Vergleich (Handbuchseite: „geht, steht aber nicht im Code“) |
-| Modul aus Git mit `?ref=` | Das Bauplan-Archiv der Basis, Version `v1.0`. Später kommt `v1.1` |
-| `tofu get` | Neue Bauplan-Version holen |
-| `providers` an `module` | Ein Bauplan baut an der Fähre statt an der Station (setzt Kapitel 7 voraus, Nebenaufgabe) |
-| `tofu graph` | Wer hängt an wem? Ausgabe in Graphviz, MIRA zeigt sie als Bild (Neugier-Seite) |
-
-### Bestand und Wirklichkeit (Kapitel 6)
-
-| Funktion | Anlass auf der Station |
-| --- | --- |
-| `data "station_module"` | Das Dock der alten Crew lesen, ohne es zu übernehmen (es gehört der Hafenbehörde) |
-| `data "station_debris"` | Ein Wrackfeld zieht vorbei: fünf brauchbare Teile |
-| `import`-Block mit `for_each` | Alle fünf Wrackteile auf einmal übernehmen |
-| `plan -generate-config-out` | tofu schreibt die Blöcke für die Wrackteile selbst |
-| `removed` mit `destroy = false` | Ein Lagermodul wird an die Fähre übergeben: aus dem eigenen Code nehmen, ohne es zu zerstören |
-| `tofu state rm` | Derselbe Schritt von Hand, als Vergleich |
-| `plan -refresh-only` | Ein Einschlag hat die Wirklichkeit verändert: erst ansehen, was anders ist, dann entscheiden |
-| `check` mit `assert` | „Jedes Modul hat mindestens einen Schild“ als Dauerprüfung, warnt bei jedem Plan |
-| `check` mit eigenem `data` | Die Vorhersage prüfen: Warnung, wenn der nächste Schauer stärker ist als der schwächste Schild |
-| `state show` | Was weiß tofu über dieses Wrackteil? |
-
-### Zusammenarbeit (Kapitel 7)
-
-| Funktion | Anlass auf der Station |
-| --- | --- |
-| `backend "http"` | Die zweite Schicht arbeitet am selben Code. Lokaler State reicht nicht mehr: Umzug ins Stationsarchiv |
-| `init -migrate-state` | Den bestehenden State mitnehmen |
-| Locking, `force-unlock` | Die Kollegin von der Nachtschicht ist mit offenem Lock eingeschlafen. Erst prüfen, wer ihn hält, dann lösen |
-| Workspaces, `terraform.workspace` | Simulator: Umbau im Workspace `sim` ausprobieren, dann in `default` |
-| `terraform_remote_state` | Das Antennenteam veröffentlicht seine Outputs, der eigene Code liest die Frequenz |
-| `tofu test` mit `run` und `assert` | Den Habitat-Bauplan testen, bevor er gebaut wird |
-| `mock_provider`, `override_resource` | Test ohne Welt-API: Was macht der Bauplan, wenn ein Panel nur 10 liefert? |
-| `expect_failures` | Testen, dass die `validation` wirklich greift |
-| `output -json`, `show -json` | MIRAs Abgleich liest Outputs maschinell. Man sieht ihr Skript und baut ein eigenes |
-
-### Provider und Versionen (Kapitel 8)
-
-| Funktion | Anlass auf der Station |
-| --- | --- |
-| `required_providers` mit `version` | Die Ersatzteil-Lieferung: `drift/station` 0.2 liegt im Mirror |
-| Lockfile, `init -upgrade` | Warum hat die Kollegin eine andere Version? Weil sie den Lockfile nicht committet hat |
-| Breaking Change lesen | 0.2 benennt `capacity` um. Changelog im Mirror, Upgrade erst im Simulator |
-| `required_version`, `language { compatible_with }` | Der Bauplan der Basis verlangt OpenTofu ≥ 1.12 |
-| `provider` mit `alias` | Die Versorgungsfähre ist eine eigene „Region“ mit eigener Welt-API-Adresse |
-| `provider` mit `for_each` | Zwei Fähren, ein Block |
-| Provider-Funktionen | `provider::station::power_for(80)` statt die Formel abzuschreiben |
-| `tofu metadata functions`, `providers schema -json` | Seite im Handbuch: Was kann der Provider eigentlich? (Erfolg **RTFM** aus dem Konzept) |
-| `state replace-provider` | Die alte Crew hatte einen Provider mit anderem Namen (`legacy/station`) |
-
-### Geheimnisse (Kapitel 9)
-
-| Funktion | Anlass auf der Station |
-| --- | --- |
-| `sensitive` an `variable` und `output` | Der Zugangscode zur Schleuse taucht im Plan auf. Jetzt nicht mehr |
-| `nonsensitive`, `issensitive` | Handbuchseite: wann man das darf |
-| Ein Secret im Klartext committet | Aus dem Konzept: lockt einen Datendieb an. Löschen hilft nicht, nur rotieren |
-| `encryption` mit `pbkdf2` und `aes_gcm` | Der State enthält den Code trotzdem. Also verschlüsseln. MIRAs Abgleich braucht danach die Passphrase (über eine Umgebungsvariable, nicht im Repo) |
-| Schlüsselwechsel mit `fallback` | Die Passphrase ist bekannt geworden |
-| `ephemeral "station_dock_code"` | Ein Schiff dockt an, der Code gilt zehn Minuten und steht nie im State |
-| `variable` mit `ephemeral = true` | Den Code beim Aufruf übergeben, ohne Spur |
-| Write-only-Attribut `access_code_wo` | Den Code an die Schleuse schicken, ohne ihn zu speichern |
-
-### Forschungsaufträge (freiwillig, jederzeit ab Kapitel 3)
-
-Für Dinge, die man im Alltag selten braucht oder nicht kennt. Am Labortisch hängt eine Tafel mit Aufträgen, jeder ist eine kleine, abgeschlossene Aufgabe. Keine davon blockiert die Geschichte.
-
-| Funktion | Auftrag |
-| --- | --- |
-| JSON-Syntax `.tf.json` | Ein Skript soll Panels erzeugen. Dafür ist JSON gedacht |
-| Override-Datei `*_override.tf` | Eine Testeinstellung, ohne die Hauptdatei anzufassen |
-| `.tofu`-Dateien | Eine Datei, die nur OpenTofu sieht (Terraform würde die `.tf` nehmen) |
-| Frühe Auswertung | `module "habitat" { source = "git::…?ref=${var.blueprint_version}" }`: geht nur in OpenTofu |
-| `templatestring`, `setproduct`, `cidrsubnet` | Funk-Kanäle und Adressen für jedes Modul in jedem Sektor |
-| `try`, `can`, `convert` | Unvollständige Wrack-Daten verarbeiten |
-| `plan -out` und `apply plan.tfplan` | Den Plan erst MIRA zeigen, dann genau diesen anwenden |
-| `-target-file`, `-exclude-file` | Eine Liste von Teilen, die während des Schauers nicht angefasst werden |
-| `-lint` (Experiment) | Die Übergabenotiz enthält ein ungenutztes `local`. tofu findet es selbst |
-| `symbols` (Experiment) | Eine eigene Funktion `shield_for(sector)` in einer Symbol-Bibliothek |
-| `deprecated` an `variable`/`output` | Den eigenen Bauplan weiterentwickeln, ohne die Kollegin zu brechen |
-| `providers mirror` | Ersatzteile für die nächste Schicht vorhalten |
+| `resource`, `plan`, `apply` | 1 | überall |
+| `import` | 1 (Befehl) | 2, 4 (Block mit `for_each`), 8 |
+| Referenzen | 2 | überall |
+| `output` | 2 | 5, 6, 8 |
+| `for_each` | 3 (Kojen) | 4 (Import), 6 (Module) |
+| `data` | 3 (Ladeliste) | 4 (Trümmer, Vorhersage), 5 (Remote State) |
+| `variable`, `validation` | 4 | 6 (Modul-Eingaben, Test), 7 (`sensitive`, `ephemeral`) |
+| `lifecycle` | 3 (`prevent_destroy`, `create_before_destroy`) | 5 (`ignore_changes`), 6 (`enabled`, Bedingungen), Funkauftrag (`replace_triggered_by`) |
+| `check` | 4 | 8 |
+| Provider-Versionen | 5 | 8 |
+| `module` | 6 | 8 |
 
 Bewusst **nicht** im Spiel: `cloud`-Block und `tofu login` (brauchen einen echten Dienst, siehe „Alles kostenlos und lokal“), `remote-exec` und `file`-Provisioner (bräuchten SSH zu einem Ziel; denkbar, wenn Ebene 2 Container hat), Backends wie `s3`, `gcs`, `azurerm` (echte Cloud). Sie bekommen trotzdem eine Handbuchseite, ohne Häkchen, mit einem Satz, warum es sie gibt.
-
-## Kapitelplan
-
-Kapitel 1 und 2 bleiben, wie sie sind, mit zwei kleinen Ergänzungen in Kapitel 2. Danach sieben neue Kapitel, die zusammen die Decks 1 und 2 aus dem Konzept füllen („OpenTofu Grundlagen“, „OpenTofu fortgeschritten“). In der Laufbahn aus `plan.md` wären das die Ränge „Technikerin“ und „Anlagenverantwortung“.
-
-| Kapitel | Titel | Kern | Neue Provider-/API-Teile | Ernstfall am Ende |
-| --- | --- | --- | --- | --- |
-| 1 | Der erste Schild ✅ | resource, apply, import, commit | – | erste Nacht |
-| 2 | Das Labor ✅ (+ `output`, `depends_on`) | Referenzen, count, state | – | schwerer Schauer |
-| 3 | Die Sektorkarte | Variablen, Typen, `validation`, `locals`, `for_each`, Funktionen, `console`, erste Data Source | `station_sensor_array`, `data "station_forecast"` | Schauer aus der Richtung, die man vergessen hat |
-| 4 | Ohne Lücke | `lifecycle` komplett, `-replace`, `-target`, `terraform_data`, `dynamic`, Provisioner als Warnung | `station_airlock`, Schild-Segmente | Schildtausch mitten im angekündigten Schauer |
-| 5 | Der Bauplan | Module, `moved`, `state mv`, Git-Quelle, `graph` | Bauplan-Archiv | zweites Habitat, neue Crew zieht ein |
-| 6 | Das Wrackfeld | Data Sources, `import`-Block mit `for_each`, `-generate-config-out`, `removed`, `refresh-only`, `check` | `data "station_debris"`, `data "station_module(s)"` | das Wrackfeld treibt vorbei, Zeitfenster |
-| 7 | Schichtwechsel | Remote State, Locks, Workspaces, `terraform_remote_state`, `tofu test` | Stationsarchiv (`http`-Backend), Simulator | Kollegin und man selbst bauen gleichzeitig |
-| 8 | Ersatzteile | Versionen, Lockfile, Breaking Change, Aliase, Provider-Funktionen | Provider 0.2, Fähre als zweiter Endpunkt | Upgrade, während die Fähre andockt |
-| 9 | Codes | `sensitive`, Verschlüsselung, Ephemeral, Write-only | `ephemeral "station_dock_code"`, `access_code_wo` | Datendieb, Rotation |
-
-Jedes Kapitel folgt dem bestehenden Muster: Aufgaben mit gestuften Hinweisen (Frage, Werkzeug, Erklärung), Hinweise zur Lage aus den echten Fehlermeldungen, ein Ernstfall, Rückblick am Ende. Nach jedem Kapitel ist das Gelernte im freien Spiel nützlich, nicht nur abgehakt: Variablen machen die Nacht einstellbar, Module machen Ausbau billig, Tests verhindern teure Fehler.
-
-Ab Kapitel 4 tauchen die Forschungsaufträge auf. Kapitel 3 bis 9 ergeben zusammen mit den Aufträgen **jede** Seite des Feldhandbuchs außer denen, die bewusst nicht im Spiel sind.
 
 ## Erfolge
 
@@ -290,13 +295,14 @@ Die elf bestehenden bleiben. Neu, je eine Gruppe im Feldhandbuch und ein paar be
 | **Schichtbetrieb** | Alle Seiten „Zusammenarbeit“ |
 | **Ersatzteillager** | Alle Seiten „Provider und Versionen“ |
 | **Verschwiegen** | Alle Seiten „Geheimnisse“ |
-| **Forscherin** | Fünf Forschungsaufträge |
+| **Funkerin** | Fünf Funkaufträge erledigt |
 | **Das ganze Handbuch** | Jede Seite, die ein Häkchen haben kann |
 
 ### Besondere Momente
 
 | Erfolg | Bedingung | Versteckt |
 | --- | --- | --- |
+| **Einer bleibt an Bord** | Kojen mit `for_each`: Die Ladeliste wurde kürzer, keine Koje wurde abgerissen | |
 | **Umzug ohne Abriss** | Ein `moved` mit `plan` ohne `destroy` | |
 | **Die Reihenfolge stimmt** | `depends_on` hat einen Budgetfehler verhindert | |
 | **Lückenlos** | Schild per `create_before_destroy` getauscht, während ein Schauer lief | |
@@ -323,20 +329,19 @@ Die elf bestehenden bleiben. Neu, je eine Gruppe im Feldhandbuch und ein paar be
 
 ## Reihenfolge der Arbeit
 
-Der Plan ist groß. Vorschlag für kleine, einzeln spielbare Schritte, jeweils mit Tests wie bisher (Go-Tests, `provider/test-e2e.sh`, `shell/test_story.py`, Durchlauf in Godot):
+Kleine, einzeln spielbare Schritte, jeweils mit Tests wie bisher (Go-Tests, `provider/test-e2e.sh`, `shell/test_story.py`, Durchlauf in Godot):
 
-1. **Codeleser und Feldhandbuch:** Shell meldet die Konfiguration, Welt-API leitet Code-Fakten ab, Handbuch im Logbuch mit den Seiten für Kapitel 1 und 2. Danach sind die bestehenden Kapitel schon „abgehakt“, und man sieht, was alles fehlt. Das ist der wichtigste Schritt, weil er auch die Lust auf den Rest weckt.
+1. **Codeleser und Feldhandbuch:** Shell meldet die Konfiguration, Welt-API leitet Code-Fakten ab, Handbuch im Logbuch mit den Seiten für Kapitel 1 und 2. Danach sind die bestehenden Kapitel schon abgehakt, und man sieht, was alles fehlt.
 2. **Kapitel 2 ergänzen:** `output` und `depends_on`.
-3. **Kapitel 3** mit `station_sensor_array` und der ersten Data Source.
-4. **Kapitel 4** mit `station_airlock` und Schild-Segmenten.
-5. **Kapitel 5 und 6:** Module und Bestand. Ab hier die Forschungsaufträge.
-6. **Kapitel 7:** Stationsarchiv und Simulator in der Welt-API (der größte technische Brocken).
-7. **Kapitel 8 und 9.**
+3. **Kapitel 3 · Die Fähre:** Schleuse, Ladeliste als Data Source, die Fähre als zweiter Endpunkt der Welt-API, Provider-Funktion, Schildtyp `mk2`.
+4. **Kapitel 4 · Das Wrackfeld:** Sensor, Trümmer und Vorhersage als Data Sources. Ab hier die ersten Funkaufträge.
+5. **Kapitel 5 · Die Nachtschicht:** Stationsarchiv (`http`-Backend) und Simulator in der Welt-API, Provider 0.2 im Mirror, Juno als Skript. Der größte technische Brocken.
+6. **Kapitel 6 bis 8.**
 
 ## Offene Fragen
 
-- **Ein Dokument oder viele Kapitel?** Neun Kapitel nur für OpenTofu sind viel, bevor Kubernetes kommt. Alternative: Kapitel 3 bis 9 kürzer halten (drei bis fünf Aufgaben) und mehr in die Forschungsaufträge legen.
-- **Wie viel Zwang?** Soll die Geschichte jede Seite verlangen, oder reicht es, wenn das Feldhandbuch sie anbietet? Vorschlag: Die Geschichte verlangt die Kernfunktionen, der Rest ist freiwillig, aber immer mit einem echten Nutzen im freien Spiel.
-- **Darf der Codeleser alle Dateien lesen?** Er braucht nur `.tf` und Verwandte im Arbeitsordner. Was im Repo sonst liegt, bleibt unberührt.
-- **Verschlüsselter State und MIRAs Abgleich:** Nach Kapitel 9 braucht der Abgleich die Passphrase. Kommt sie als Umgebungsvariable in den Container, oder wird MIRAs Zugang selbst eine Lektion (eigene Passphrase, `fallback`)?
-- **Kapitel 7 und der echte Mehrspieler:** Die zweite Schicht ist eine NPC-Kollegin, die per Skript echte `tofu`-Befehle gegen das Stationsarchiv ausführt. Kein Mehrspieler, aber echte Locks.
+- **Juno:** Wie sichtbar ist sie? Eine Figur, die nachts an ihrer Konsole sitzt, oder nur Commits, Locks und Notizen? Sie wäre die erste Figur außer MIRA.
+- **Kapitel 6 ist groß.** Teilen in „Der Bauplan“ und „Die Abnahme“, oder den offiziellen Bauplan in einen Funkauftrag verschieben?
+- **Experimente von tofu** (`-generate-config-out`, `-lint`, `symbols`) können sich mit der nächsten tofu-Version ändern. Darum nur in Funkaufträgen verlangen, nie in der Geschichte (Ausnahme: `-generate-config-out` in Kapitel 4, dort gibt es den Weg von Hand als Alternative).
+- **Verschlüsselter State und MIRAs Abgleich:** Nach Kapitel 7 braucht der Abgleich die Passphrase. Kommt sie als Umgebungsvariable in den Container, oder wird MIRAs Zugang selbst Teil der Geschichte (eigene Passphrase, `fallback`)?
+- **Beförderung nach Kapitel 8:** Passt das zur Laufbahn aus `plan.md` (M6), oder bleibt die Inspektion vorerst ein Kapitelende ohne Rang?
